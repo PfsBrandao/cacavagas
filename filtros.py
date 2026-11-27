@@ -1,0 +1,658 @@
+# -*- coding: utf-8 -*-
+"""
+Filtros do CaçaVagas:
+  - correspondência do título com o perfil
+  - países europeus
+  - exigência de doutoramento (PhD)
+  - exigência de carta de condução / carro
+  - línguas exigidas (só PT, EN, ES permitidas)
+  - prazo de candidatura (vaga ainda aberta?)
+  - pontuação de relevância
+"""
+import re
+import unicodedata
+from datetime import date, datetime, timedelta
+
+
+def norm(txt):
+    """minúsculas, sem acentos, espaços simples"""
+    if not txt:
+        return ""
+    txt = unicodedata.normalize("NFKD", str(txt))
+    txt = "".join(c for c in txt if not unicodedata.combining(c))
+    txt = txt.replace("ß", "ss")
+    return re.sub(r"\s+", " ", txt.lower()).strip()
+
+
+def strip_html(html):
+    if not html:
+        return ""
+    txt = re.sub(r"(?is)<(script|style).*?</\1>", " ", str(html))
+    txt = re.sub(r"(?i)<br\s*/?>|</p>|</li>|</div>|</h\d>", "\n", txt)
+    txt = re.sub(r"<[^>]+>", " ", txt)
+    txt = (txt.replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<")
+              .replace("&gt;", ">").replace("&quot;", '"').replace("&#39;", "'"))
+    txt = re.sub(r"[ \t\r\f\v]+", " ", txt)
+    txt = re.sub(r"\n\s*\n+", "\n", txt)
+    return txt.strip()
+
+
+def contem_termo(texto_norm, termo):
+    """termo (já normalizado) aparece como palavra/expressão inteira?"""
+    t = norm(termo)
+    if not t:
+        return False
+    return re.search(r"(?<![a-z0-9])" + re.escape(t) + r"(?![a-z0-9])", texto_norm) is not None
+
+
+# ---------------------------------------------------------------- PAÍSES
+PAISES = {
+    "PT": ("Portugal", ["portugal", "lisboa", "lisbon", "porto", "oporto", "coimbra", "braga", "aveiro",
+                        "loures", "sintra", "oeiras", "cantanhede", "trofa", "amadora", "setubal", "leiria",
+                        "faro", "carnaxide", "queluz", "mem martins", "sao mamede de infesta", "maia"]),
+    "ES": ("Espanha", ["spain", "espana", "espanha", "madrid", "barcelona", "valencia", "sevilla", "seville",
+                       "bilbao", "zaragoza", "malaga", "granada", "salamanca", "leon", "pamplona", "navarra",
+                       "catalonia", "cataluna", "parets del valles", "sant cugat", "alcobendas", "tres cantos",
+                       "san sebastian de los reyes", "galicia", "vigo", "santiago de compostela", "murcia",
+                       "valladolid", "toledo", "guadalajara", "terrassa", "badalona", "sabadell"]),
+    "IE": ("Irlanda", ["ireland", "irlanda", "dublin", "cork", "galway", "limerick", "waterford", "sligo",
+                       "kildare", "ringaskiddy", "grange castle", "carlow", "athlone", "clonmel", "dundalk",
+                       "shannon", "kilkenny", "wexford", "meath", "tipperary", "mayo", "westport"]),
+    "GB": ("Reino Unido", ["united kingdom", "reino unido", "uk", "england", "scotland", "wales",
+                           "northern ireland", "london", "londres", "stevenage", "macclesfield", "slough",
+                           "ware", "edinburgh", "glasgow", "manchester", "oxford", "loughborough", "reading",
+                           "harlow", "barnard castle", "ulverston", "speke", "liverpool", "nottingham",
+                           "leeds", "sheffield", "birmingham", "bristol", "belfast", "dundee", "aberdeen",
+                           "abingdon", "milton park", "sandwich", "hertfordshire", "cheshire", "kent",
+                           "sittingbourne", "huntingdon", "alderley park", "welwyn", "uxbridge"]),
+    "FR": ("França", ["france", "franca", "francia", "paris", "lyon", "marseille", "toulouse", "strasbourg",
+                      "lille", "nantes", "bordeaux", "montpellier", "tours", "orleans", "grenoble",
+                      "marcy l'etoile", "val de reuil", "le trait", "vitry", "gentilly", "evreux", "compiegne"]),
+    "DE": ("Alemanha", ["germany", "alemanha", "alemania", "deutschland", "berlin", "munich", "munchen",
+                        "frankfurt", "hamburg", "cologne", "koln", "darmstadt", "mainz", "heidelberg",
+                        "mannheim", "freiburg", "biberach", "ingelheim", "leverkusen", "marburg", "penzberg",
+                        "jena", "dresden", "leipzig", "stuttgart", "dusseldorf", "hannover", "gottingen",
+                        "wuppertal", "monheim", "halle", "planegg", "martinsried", "tubingen", "konstanz",
+                        "ulm", "laupheim", "bad homburg", "wiesbaden", "idstein", "illertissen"]),
+    "NL": ("Países Baixos", ["netherlands", "holanda", "paises baixos", "paises bajos", "nederland",
+                             "amsterdam", "leiden", "utrecht", "rotterdam", "eindhoven", "nijmegen", "oss",
+                             "groningen", "the hague", "den haag", "delft", "breda", "boxmeer", "haarlem",
+                             "maastricht", "leiderdorp", "bilthoven", "zwolle", "heerlen"]),
+    "BE": ("Bélgica", ["belgium", "belgica", "belgie", "belgique", "brussels", "bruxelles", "brussel",
+                       "antwerp", "antwerpen", "anvers", "ghent", "gent", "leuven", "liege", "wavre",
+                       "beerse", "geel", "puurs", "rixensart", "braine", "louvain", "gosselies", "mont-saint-guibert",
+                       "verviers", "bornem", "zaventem", "mechelen", "hasselt", "namur", "charleroi", "seneffe"]),
+    "LU": ("Luxemburgo", ["luxembourg", "luxemburgo"]),
+    "CH": ("Suíça", ["switzerland", "suica", "suiza", "schweiz", "suisse", "svizzera", "basel", "basle",
+                     "bale", "zurich", "geneva", "geneve", "genf", "lausanne", "bern", "berne", "visp",
+                     "stein", "kaiseraugst", "schaffhausen", "zug", "neuchatel", "monthey", "lugano",
+                     "fribourg", "aubonne", "vevey", "baar", "rotkreuz", "allschwil", "schlieren", "sion",
+                     "boudry", "couvet", "eysins", "nyon", "luzern", "lucerne", "solothurn", "stucki"]),
+    "AT": ("Áustria", ["austria", "osterreich", "vienna", "wien", "linz", "graz", "salzburg", "innsbruck",
+                       "kundl", "schaftenau", "orth an der donau", "krems"]),
+    "IT": ("Itália", ["italy", "italia", "milan", "milano", "rome", "roma", "turin", "torino", "naples",
+                      "napoli", "florence", "firenze", "siena", "bologna", "parma", "verona", "pisa",
+                      "latina", "pomezia", "catania", "bari", "genova", "padova", "pavia", "monza", "varese",
+                      "aprilia", "anagni", "rosia", "ivrea", "colleretto giacosa"]),
+    "DK": ("Dinamarca", ["denmark", "dinamarca", "danmark", "copenhagen", "kobenhavn", "aarhus", "odense",
+                         "bagsvaerd", "kalundborg", "hillerod", "malov", "soborg", "gentofte", "lyngby",
+                         "ballerup", "valby", "hoersholm", "horsholm", "aalborg"]),
+    "SE": ("Suécia", ["sweden", "suecia", "sverige", "stockholm", "gothenburg", "goteborg", "malmo",
+                      "uppsala", "lund", "sodertalje", "molndal", "umea", "strangnas", "solna", "linkoping"]),
+    "NO": ("Noruega", ["norway", "noruega", "norge", "oslo", "bergen", "trondheim", "lillestrom", "elverum"]),
+    "FI": ("Finlândia", ["finland", "finlandia", "suomi", "helsinki", "espoo", "turku", "tampere", "oulu",
+                         "kuopio"]),
+    "IS": ("Islândia", ["iceland", "islandia", "reykjavik", "hafnarfjordur"]),
+    "PL": ("Polónia", ["poland", "polonia", "polska", "warsaw", "warszawa", "krakow", "cracow", "wroclaw",
+                       "poznan", "gdansk", "lodz", "lublin", "katowice", "starogard", "malbork"]),
+    "CZ": ("Chéquia", ["czech", "czechia", "chequia", "republica checa", "prague", "praha", "brno",
+                       "ostrava", "hradec kralove", "olomouc"]),
+    "SK": ("Eslováquia", ["slovakia", "eslovaquia", "bratislava", "kosice"]),
+    "HU": ("Hungria", ["hungary", "hungria", "magyarorszag", "budapest", "debrecen", "godollo", "szeged"]),
+    "SI": ("Eslovénia", ["slovenia", "eslovenia", "ljubljana", "novo mesto", "menges", "kranj"]),
+    "HR": ("Croácia", ["croatia", "croacia", "hrvatska", "zagreb", "split", "rijeka"]),
+    "RO": ("Roménia", ["romania", "romenia", "bucharest", "bucuresti", "cluj", "iasi", "timisoara", "brasov"]),
+    "BG": ("Bulgária", ["bulgaria", "sofia", "plovdiv", "varna"]),
+    "GR": ("Grécia", ["greece", "grecia", "hellas", "athens", "atenas", "thessaloniki", "patras"]),
+    "CY": ("Chipre", ["cyprus", "chipre", "nicosia", "limassol", "larnaca"]),
+    "MT": ("Malta", ["malta", "valletta", "hal far"]),
+    "EE": ("Estónia", ["estonia", "tallinn", "tartu"]),
+    "LV": ("Letónia", ["latvia", "letonia", "riga"]),
+    "LT": ("Lituânia", ["lithuania", "lituania", "vilnius", "kaunas"]),
+    "RS": ("Sérvia", ["serbia", "servia", "belgrade", "beograd", "novi sad"]),
+}
+NOMES_PAISES = {k: v[0] for k, v in PAISES.items()}
+
+# marcadores de locais fora da Europa (têm prioridade, ex.: "Cambridge, MA")
+FORA_EUROPA = [
+    "united states", "usa", "u.s.", "estados unidos", "canada", "mexico", "brazil", "brasil", "argentina",
+    "chile", "colombia", "peru", "puerto rico", "india", "china", "japan", "singapore", "korea", "taiwan",
+    "hong kong", "macau", "macao", "australia", "new zealand", "south africa", "israel", "turkey", "turkiye",
+    "egypt", "saudi", "united arab emirates", "uae", "dubai", "qatar", "philippines", "malaysia", "thailand",
+    "vietnam", "indonesia", "pakistan", "nigeria", "kenya", "morocco", "russia", "ukraine",
+    "massachusetts", "new jersey", "california", "pennsylvania", "north carolina", "new york", "illinois",
+    "texas", "maryland", "indiana", "connecticut", "ohio", "washington", "colorado", "michigan", "minnesota",
+    "boston", "cambridge, ma", "san diego", "san francisco", "durham, nc", "raritan", "titusville",
+    "framingham", "lexington, ma", "rahway", "kenilworth", "groton", "kalamazoo", "st. louis", "saint louis",
+    "toronto", "montreal", "shanghai", "beijing", "bangalore", "bengaluru", "hyderabad", "mumbai", "tokyo",
+    "sydney", "melbourne", "seoul",
+]
+US_ESTADO = re.compile(r",\s*(?:al|ak|az|ar|ca|co|ct|de|fl|ga|hi|id|il|in|ia|ks|ky|la|me|md|ma|mi|mn|ms|mo|mt|"
+                       r"ne|nv|nh|nj|nm|ny|nc|nd|oh|ok|or|pa|ri|sc|sd|tn|tx|ut|vt|va|wa|wv|wi|wy|pr)\b(?:\s|,|$)")
+
+ISO_ALIAS = {"UK": "GB", "EL": "GR"}
+
+
+def detetar_pais(local, codigo_hint=None):
+    """
+    Devolve (codigo, eh_europa)
+       ("PT", True)   -> país europeu identificado
+       (None, False)  -> claramente fora da Europa
+       ("?", True)    -> não deu para saber (fica, marcado com '?')
+    """
+    if codigo_hint:
+        c = ISO_ALIAS.get(codigo_hint.upper(), codigo_hint.upper())
+        if c in PAISES:
+            return c, True
+        if len(c) == 2:
+            return None, False
+    t = norm(local)
+    if not t:
+        return "?", True
+    # códigos tipo "PT-Loures" (iCIMS) ou "..., PT"
+    m = re.match(r"^([a-z]{2})-", t)
+    if m:
+        c = ISO_ALIAS.get(m.group(1).upper(), m.group(1).upper())
+        if c in PAISES:
+            return c, True
+    europa = None
+    for cod, (_nome, termos) in PAISES.items():
+        for termo in termos:
+            if contem_termo(t, termo):
+                europa = cod
+                break
+        if europa:
+            break
+    fora = any(contem_termo(t, f) for f in FORA_EUROPA) or US_ESTADO.search(t + " ")
+    if europa and not fora:
+        return europa, True
+    if europa and fora:
+        # ex.: "Dublin, Ireland; Boston, MA" -> tem localização europeia: fica
+        if ";" in t or "|" in t or " / " in t:
+            return europa, True
+        return None, False
+    if fora:
+        return None, False
+    if re.search(r"\b(europe|europa|emea|eu)\b", t):
+        return "EU", True
+    if re.search(r"\b(remote|remoto|home ?office|anywhere)\b", t):
+        return "?", True
+    return "?", True
+
+
+# ---------------------------------------------------------------- LÍNGUAS
+LINGUAS = {
+    "de": ("alemão", ["german", "deutsch", "deutschkenntnisse", "alemao", "aleman", "allemand", "tedesco", "duits"]),
+    "fr": ("francês", ["french", "francais", "frances", "franzosisch", "francese", "frans"]),
+    "nl": ("neerlandês", ["dutch", "flemish", "nederlands", "neerlandes", "holandes", "vlaams",
+                          "niederlandisch", "neerlandais", "nederlandse taal"]),
+    "it": ("italiano", ["italian", "italiano", "italien", "italienisch", "italiaans"]),
+    "da": ("dinamarquês", ["danish", "dansk", "dinamarques", "danes", "danois", "danisch", "deens"]),
+    "sv": ("sueco", ["swedish", "svenska", "sueco", "suedois", "schwedisch", "zweeds"]),
+    "no": ("norueguês", ["norwegian", "norsk", "noruegues", "noruego", "norvegien", "norwegisch"]),
+    "fi": ("finlandês", ["finnish", "suomi", "finlandes", "finnois", "finnisch"]),
+    "pl": ("polaco", ["polish language", "polish (", "fluent polish", "polski", "polaco", "polonais", "polnisch",
+                      "polish speaker", "polish and english", "english and polish"]),
+    "cs": ("checo", ["czech language", "fluent czech", "cestina", "czech and english", "english and czech", "checo"]),
+    "hu": ("húngaro", ["hungarian", "magyar", "hungaro"]),
+    "el": ("grego", ["greek language", "fluent greek", "greek and english", "english and greek", "grego", "griego"]),
+    "ro": ("romeno", ["romanian", "romana", "romeno", "rumano"]),
+    "sk": ("eslovaco", ["slovak", "slovencina", "eslovaco"]),
+    "sl": ("esloveno", ["slovenian", "slovene", "slovenscina", "esloveno"]),
+    "hr": ("croata", ["croatian", "hrvatski", "croata"]),
+    "bg": ("búlgaro", ["bulgarian", "bulgaro"]),
+    "lt": ("lituano", ["lithuanian", "lituano"]),
+    "lv": ("letão", ["latvian", "letao", "leton"]),
+    "et": ("estónio", ["estonian", "estonio"]),
+    "ca": ("catalão", ["catalan", "catala", "catalao"]),
+    "eu": ("basco", ["basque", "euskera", "euskara", "basco", "vasco"]),
+}
+NOMES_LINGUAS = {k: v[0] for k, v in LINGUAS.items()}
+NOMES_LINGUAS.update({"pt": "português", "en": "inglês", "es": "espanhol"})
+
+PALAVRAS_SUAVES = re.compile(
+    r"(plus|advantage|advantageous|asset|desirable|nice to have|preferred|preferable|beneficial|bonus|"
+    r"would be good|is a benefit|helpful|vantagem|valoriza|preferencial|desejavel|deseable|se valorara|"
+    r"valorable|ventaja|un atout|souhaite|von vorteil|wunschenswert|wenn moglich|optional|opcional)")
+PALAVRAS_FORTES = re.compile(
+    r"(fluent|fluency|native|mother tongue|proficien|required|require|essential|must|mandatory|excellent|"
+    r"very good|good command|command of|business level|working knowledge|knowledge of|skills in|"
+    r"\bc1\b|\bc2\b|\bb2\b|written and spoken|spoken and written|written and verbal|verbal and written|"
+    r"bilingual|fliessend|fliesend|verhandlungssicher|sehr gute|gute|kenntnisse|sprachkenntnisse|"
+    r"obrigatorio|fluente|dominio|imprescindivel|imprescindible|requerido|nivel alto|nivel avanzado|"
+    r"courant|maitrise|exige|indispensable|vloeiend|beheersing|ottima conoscenza|"
+    r"languages?\s*:|language skills|idiomas?\s*:|linguas?\s*:)")
+
+# palavras muito frequentes por língua, para saber em que língua está escrito o anúncio
+STOP = {
+    "en": "the and of to in for with you will our are is be on as we this your experience team",
+    "pt": "de que e o a os as para com uma um em do da dos das na no experiencia equipa voce sera",
+    "es": "de que y el la los las para con una un en del al por experiencia equipo usted sera tu",
+    "de": "und der die das mit fur von zu im den ist wir sie ein eine auf bei erfahrung unser ihre",
+    "fr": "et le la les des pour avec une un dans du vous nous est sur au experience notre votre",
+    "nl": "en de het van een voor met je wij bij zijn op ervaring onze jouw ons is te",
+    "it": "e il di la per con una un del della che sono nel alla esperienza nostro tuo gli",
+    "da": "og at det er en til med for af vi du som har pa erfaring vores dig",
+    "sv": "och att det ar en till med for av vi du som har pa erfarenhet var dig",
+    "pl": "i w na z do sie jest dla oraz nie od jak doswiadczenie pracy",
+    "fi": "ja on tai kanssa sinun meidan etta ovat tyo kokemus",
+}
+STOP = {k: set(v.split()) for k, v in STOP.items()}
+
+
+def lingua_do_texto(texto):
+    palavras = re.findall(r"[a-z]+", norm(texto)[:6000])
+    if len(palavras) < 25:
+        return None
+    contagem = {l: sum(1 for p in palavras if p in s) for l, s in STOP.items()}
+    melhor = max(contagem, key=contagem.get)
+    if contagem[melhor] < 6:
+        return None
+    # PT e ES partilham muitas palavras: tanto faz, ambas permitidas
+    return melhor
+
+
+def linguas_exigidas(texto, permitidas):
+    """devolve {codigo: 'obrigatório'|'preferencial'} para línguas não permitidas mencionadas"""
+    t = norm(texto)
+    res = {}
+    for cod, (_nome, termos) in LINGUAS.items():
+        if cod in permitidas:
+            continue
+        for termo in termos:
+            tt = norm(termo)
+            for m in re.finditer(r"(?<![a-z])" + re.escape(tt) + r"(?![a-z])", t):
+                # evitar "German site", "Germany", "French Guiana", "Danish company" sem contexto de língua
+                ini, fim = max(0, m.start() - 90), min(len(t), m.end() + 90)
+                janela = t[ini:fim]
+                janela = t[max(0, m.start() - 60):min(len(t), m.end() + 60)]
+                if RE_CTX_LINGUA.search(janela):
+                    nivel = "preferencial" if PALAVRAS_SUAVES.search(janela) else "obrigatório"
+                    if res.get(cod) != "obrigatório":
+                        res[cod] = nivel
+        # títulos alemães tipo "Chemielaborant (m/w/d)"
+    return res
+
+
+RE_CTX_LINGUA = re.compile(
+    r"(language|lingua|idioma|sprache|langue|taal|fluent|fluency|fluently|native|speak|speaking|spoken|"
+    r"written|proficien|\bc1\b|\bc2\b|\bb1\b|\bb2\b|bilingual|mother tongue|kenntnisse|fluente|fluido|"
+    r"dominio|courant|vloeiend|and english|english and|e ingles|y ingles|und englisch|englisch und|"
+    r"et anglais|en engels|communication skills|verbal|knowledge|skills|conhecimento|conocimiento|niveau|"
+    r"advantage|a plus|is a plus|asset|desirable|vantagem|valoriza|ventaja|valorable)")
+
+TITULO_ESTRANGEIRO = [
+    "m/w/d", "w/m/d", "m/w/x", "laborant", "chemiker", "mitarbeiter", "sachbearbeiter", "fachkraft",
+    "pruefer", "prufer", "technicien", "chimiste", "ingenieur", "analyste", "laborantin",
+    "analist", "medewerker", "laboratoriummedewerker", "chemicus", "tecnico di laboratorio", "chimico",
+    "laborantka", "laboratorni", "kemist", "kemiker", "laboratorietekniker", "laborator", "vegyesz",
+    "fur", "und ", "kontrolle", "qualitatskontrolle", "qualitatssicherung", "analytik", "pharmazeut",
+]
+
+
+def titulo_noutra_lingua(titulo):
+    t = norm(titulo)
+    return any(contem_termo(t, w.strip()) for w in TITULO_ESTRANGEIRO)
+
+
+# ---------------------------------------------------------------- PhD
+RE_PHD = re.compile(r"((?<![a-z])ph\.?\s?d(?![a-z])|doctorate|doctoral degree|doutoramento|doutorado|"
+                    r"doctorado|doctorat|promoviert|abgeschlossene promotion|dottorato|post-?doc)")
+RE_ALTERNATIVA = re.compile(r"(bachelor|\bbsc\b|\bb\.sc|\bba\b|master|\bmsc\b|\bm\.sc|degree in|licenciatura|"
+                            r"mestrado|grado|licenciado|diploma|hnc|hnd|or equivalent|ou equivalente|"
+                            r"o equivalente|or relevant experience|years of experience)")
+RE_PHD_OBRIG = re.compile(r"(required|requires|essential|must|mandatory|minimum|obrigatorio|imprescindivel|"
+                          r"imprescindible|requerido|necessario|necesario|need|you have|you hold|completed)")
+
+
+def exige_phd(titulo, texto):
+    """None | 'obrigatório' | 'preferencial'"""
+    tt = norm(titulo)
+    if re.search(r"(post-?doc|postdoctoral|phd student|phd position|doctoral (candidate|researcher)|"
+                 r"doutorand|doktorand)", tt):
+        return "obrigatório"
+    t = norm(texto)
+    pior = None
+    for m in RE_PHD.finditer(t):
+        ini = max(t.rfind(".", 0, m.start()), t.rfind("\n", 0, m.start()), m.start() - 160)
+        fim_p = [x for x in (t.find(".", m.end()), t.find("\n", m.end())) if x != -1]
+        fim = min(fim_p + [m.end() + 160])
+        frase = t[max(0, ini):fim]
+        if RE_ALTERNATIVA.search(frase):
+            pior = pior or None  # "BSc/MSc or PhD" -> OK
+            continue
+        if PALAVRAS_SUAVES.search(frase):
+            pior = pior or "preferencial"
+            continue
+        if RE_PHD_OBRIG.search(frase) or re.search(r"(qualification|requirement|education|requisitos|formacao|formacion)", frase):
+            return "obrigatório"
+        pior = pior or "preferencial"
+    return pior
+
+
+# ---------------------------------------------------------------- CARRO
+RE_CARRO = re.compile(
+    r"(driving licen[cs]e|driver'?s licen[cs]e|drivers licen[cs]e|full clean licen[cs]e|valid licen[cs]e to drive|"
+    r"own (car|vehicle|transport)|access to (a )?(car|vehicle)|willing(ness)? to drive|company car|"
+    r"carta de conducao|carta de conducao|viatura propria|carro proprio|veiculo proprio|carta de condu|"
+    r"carnet de conducir|permiso de conducir|vehiculo propio|coche propio|carne de conducir|"
+    r"permis de conduire|permis b|vehicule personnel|vehicule|fuhrerschein|fahrerlaubnis|eigener pkw|"
+    r"rijbewijs|patente di guida|patente b|korkort|korekort|forerkort|prawo jazdy|ajokortti)")
+
+
+def exige_carro(texto):
+    return bool(RE_CARRO.search(norm(texto)))
+
+
+# ---------------------------------------------------------------- PRAZO / ABERTA
+MESES = {m: i + 1 for i, ms in enumerate([
+    "jan january janeiro enero janvier januar", "feb february fevereiro febrero fevrier februar",
+    "mar march marco marzo mars marz", "apr april abril avril", "may maio mayo mai",
+    "jun june junho junio juin juni", "jul july julho julio juillet juli", "aug august agosto aout",
+    "sep sept september setembro septiembre septembre", "oct october outubro octubre octobre oktober",
+    "nov november novembro noviembre novembre", "dec december dezembro diciembre decembre dezember"])
+    for m in ms.split()}
+
+RE_PRAZO = re.compile(
+    r"(closing date|application deadline|deadline for applications|apply by|applications close|"
+    r"closes on|close on|posting end date|end date|anticipated to close on|data limite|prazo de candidatura|"
+    r"candidaturas ate|fecha limite|plazo de presentacion|date limite|bewerbungsfrist|einsendeschluss|"
+    r"sluitingsdatum|scadenza)[^0-9a-z]{0,25}(.{0,40})")
+
+
+def _parse_data_livre(s):
+    s = norm(s)
+    m = re.search(r"(\d{4})-(\d{1,2})-(\d{1,2})", s)
+    if m:
+        return _d(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    m = re.search(r"(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})", s)
+    if m:
+        a = int(m.group(3)); a = a + 2000 if a < 100 else a
+        return _d(a, int(m.group(2)), int(m.group(1)))
+    m = re.search(r"(\d{1,2})(?:st|nd|rd|th)?\s*(?:de\s+|of\s+)?([a-z]{3,10})\.?,?\s*(?:de\s+)?(\d{4})", s)
+    if m and m.group(2)[:3] in MESES or (m and m.group(2) in MESES):
+        mes = MESES.get(m.group(2)) or MESES.get(m.group(2)[:3])
+        return _d(int(m.group(3)), mes, int(m.group(1)))
+    m = re.search(r"([a-z]{3,10})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})", s)
+    if m and (m.group(1) in MESES or m.group(1)[:3] in MESES):
+        mes = MESES.get(m.group(1)) or MESES.get(m.group(1)[:3])
+        return _d(int(m.group(3)), mes, int(m.group(2)))
+    return None
+
+
+def _d(a, m, d):
+    try:
+        return date(a, m, d)
+    except Exception:
+        return None
+
+
+def prazo_candidatura(texto):
+    """data-limite encontrada no anúncio (date) ou None"""
+    t = norm(texto)
+    for m in RE_PRAZO.finditer(t):
+        d = _parse_data_livre(m.group(2))
+        if d:
+            return d
+    return None
+
+
+RE_FECHADA = re.compile(
+    r"(no longer accepting applications|no longer available|this job (has )?(expired|closed)|"
+    r"position (has been )?(filled|closed)|job is closed|posting (has )?closed|vaga (encerrada|fechada|expirada)|"
+    r"oferta (cerrada|caducada|expirada)|ya no acepta|n.o aceita mais candidaturas|"
+    r"diese stelle ist nicht mehr|nicht mehr verfugbar|n'est plus disponible|offre expiree|"
+    r"the job you are looking for is no longer|sorry, this job)")
+
+
+def texto_indica_fechada(texto):
+    return bool(RE_FECHADA.search(norm(texto)))
+
+
+# ---------------------------------------------------------------- DATAS
+def parse_data(valor):
+    """aceita ISO, epoch (s ou ms), 'Posted 3 Days Ago', 'há 2 dias', '2 weeks ago' -> 'AAAA-MM-DD' ou ''"""
+    if valor is None or valor == "":
+        return ""
+    hoje = date.today()
+    if isinstance(valor, (int, float)):
+        v = valor / 1000 if valor > 10 ** 11 else valor
+        try:
+            return datetime.utcfromtimestamp(v).date().isoformat()
+        except Exception:
+            return ""
+    s = norm(valor)
+    m = re.search(r"(\d{4})-(\d{2})-(\d{2})", s)
+    if m:
+        return m.group(0)
+    if re.search(r"(today|hoje|hoy|just now|agora|heute|aujourd)", s):
+        return hoje.isoformat()
+    if re.search(r"(yesterday|ontem|ayer|gestern|hier)", s):
+        return (hoje - timedelta(days=1)).isoformat()
+    m = re.search(r"(\d+)\+?\s*(minute|hour|hora|day|dia|week|semana|month|mes|year|ano)", s)
+    if m:
+        n = int(m.group(1)); u = m.group(2)
+        dias = {"minute": 0, "hour": 0, "hora": 0, "day": 1, "dia": 1, "week": 7, "semana": 7,
+                "month": 30, "mes": 30, "year": 365, "ano": 365}[u] * n
+        return (hoje - timedelta(days=dias)).isoformat()
+    d = _parse_data_livre(s)
+    if d:
+        return d.isoformat()
+    try:  # RFC 2822 (RSS)
+        from email.utils import parsedate_to_datetime
+        return parsedate_to_datetime(str(valor)).date().isoformat()
+    except Exception:
+        return ""
+
+
+# ---------------------------------------------------------------- TÍTULO / PONTUAÇÃO
+def titulo_corresponde(titulo, perfil):
+    t = norm(titulo)
+    if any(contem_termo(t, x) for x in perfil.get("excluir_titulo", [])):
+        return False
+    return any(contem_termo(t, x) for x in perfil.get("termos_titulo", []))
+
+
+def pontuar(vaga, perfil):
+    t = norm(vaga.get("titulo", ""))
+    p = 50
+    if any(contem_termo(t, x) for x in perfil.get("termos_fortes", [])):
+        p += 20
+    p += 8 * sum(1 for x in perfil.get("bonificar_titulo", []) if contem_termo(t, x))
+    p -= 15 * sum(1 for x in perfil.get("penalizar_titulo", []) if contem_termo(t, x))
+    if vaga.get("pais") in perfil.get("paises_preferidos", []):
+        p += 6
+    f = vaga.get("flags", {})
+    if f.get("phd") == "preferencial":
+        p -= 10
+    if any(v == "preferencial" for v in f.get("linguas", {}).values()):
+        p -= 5
+    pub = vaga.get("publicado")
+    if pub:
+        try:
+            idade = (date.today() - date.fromisoformat(pub)).days
+            p += max(0, 10 - idade // 3)
+        except Exception:
+            pass
+    return max(0, min(100, p))
+
+
+def analisar(vaga, perfil):
+    """preenche vaga['flags'] com base no título + descrição"""
+    perm = set(perfil.get("linguas_permitidas", ["pt", "en", "es"]))
+    titulo = vaga.get("titulo", "")
+    desc = vaga.get("descricao", "") or ""
+    flags = {"verificado": len(desc) > 200}
+    flags["phd"] = exige_phd(titulo, desc)
+    flags["carro"] = exige_carro(desc + " " + titulo)
+    flags["linguas"] = linguas_exigidas(desc, perm) if desc else {}
+    la = lingua_do_texto(desc) if desc else None
+    flags["lingua_anuncio"] = la if (la and la not in perm) else None
+    flags["titulo_estrangeiro"] = titulo_noutra_lingua(titulo)
+    pz = prazo_candidatura(desc) if desc else None
+    flags["prazo"] = pz.isoformat() if pz else None
+    if pz and pz < date.today():
+        vaga["aberta"] = 0
+        vaga["motivo_fechada"] = "prazo terminou em " + pz.isoformat()
+    if desc and texto_indica_fechada(desc[:3000]):
+        vaga["aberta"] = 0
+        vaga["motivo_fechada"] = "o anúncio diz que já não aceita candidaturas"
+    vaga["flags"] = flags
+    vaga["pontuacao"] = pontuar(vaga, perfil)
+    return vaga
+
+
+# ================================================================ PERFIL DO PEDRO (versão nuvem)
+# ---- relocalização
+RE_RELOC_NAO = re.compile(
+    r"(no relocation|relocation (assistance |support |package )?(is )?not (available|offered|provided|possible)|"
+    r"unable to (offer|provide) relocation|not (able|eligible) .{0,30}relocation|without relocation|"
+    r"cannot (offer|provide) relocation|relocation (will )?not be (provided|offered)|"
+    r"only apply if (this location is )?accessible|sem apoio (de|a|para) (re)?localiza|"
+    r"sin (ayuda de )?reubicacion|no se ofrece reubicacion|pas de relocalisation)")
+RE_RELOC_SIM = re.compile(
+    r"(relocation (assistance|package|support|allowance|bonus|benefits?|costs?|help|program)|"
+    r"relocation (is|will be) (available|provided|offered|supported)|support (with|for) (your )?relocation|"
+    r"help (with|you) relocat|assist(ance)? (with|in) relocat|relocation available|we (offer|provide) relocation|"
+    r"relocation to [a-z]+ (is )?(supported|available)|international mobility package|"
+    r"apoio (a|à|na|para a|de) (re)?localiza|ajuda (de|na|para a) (re)?localiza|pacote de (re)?localiza|"
+    r"apoio a mudanca|reubicacion|ayuda (a|para|con) la (re)?ubicacion|paquete de (re)?ubicacion|"
+    r"aide a la (re)?localisation|umzugskosten|umzugsunterstutzung|relocation-paket|relocation package)")
+
+
+def relocalizacao(texto):
+    t = norm(texto)
+    if RE_RELOC_NAO.search(t):
+        return "nao"
+    if RE_RELOC_SIM.search(t):
+        return "sim"
+    return None
+
+
+# ---- visto (Reino Unido)
+RE_VISTO_NAO = re.compile(
+    r"((no|not|unable to|cannot|can ?not|can't|will not|won't|do not|does not|don't) .{0,25}(offer |provide )?"
+    r"(visa )?sponsor|sponsorship (is )?not (available|offered|provided|possible)|without (the need for )?"
+    r"(visa )?sponsorship|must (have|hold|already have) .{0,30}right to (work|live)|"
+    r"(full |existing )?right to work in the (uk|united kingdom) (is )?(required|essential)|"
+    r"eligible to work in the (uk|united kingdom) without)")
+RE_VISTO_SIM = re.compile(
+    r"(visa sponsorship (is |may be )?(available|offered|provided|considered)|we (can|will|are able to) sponsor|"
+    r"sponsorship (is )?available|skilled worker (visa|sponsorship)|able to sponsor|offer (visa )?sponsorship)")
+
+
+def visto_uk(texto):
+    t = norm(texto)
+    if RE_VISTO_NAO.search(t):
+        return "nao"
+    if RE_VISTO_SIM.search(t):
+        return "sim"
+    return None
+
+
+# ---- experiência GMP exigida
+RE_GMP = re.compile(r"(c?gmp|gxp|glp|good manufacturing practice|good laboratory practice|regulated (lab|laboratory|environment))")
+
+
+def exige_gmp(texto):
+    """'obrigatório' se pede EXPERIÊNCIA em ambiente GMP/GLP; 'preferencial' se é vantagem; None se não pede"""
+    t = norm(texto)
+    pior = None
+    for m in RE_GMP.finditer(t):
+        ini = max(t.rfind(".", 0, m.start()), t.rfind("\n", 0, m.start()), m.start() - 200)
+        fins = [x for x in (t.find(".", m.end()), t.find("\n", m.end())) if x != -1]
+        frase = t[max(0, ini):min(fins + [m.end() + 200])]
+        if not re.search(r"(experience|experiencia|background|track record|worked|working in|proven|hands-on|"
+                         r"anos|years|ervaring|erfahrung)", frase):
+            continue  # é só uma tarefa do cargo ("trabalhar segundo GMP"), não um requisito de experiência
+        if PALAVRAS_SUAVES.search(frase):
+            pior = pior or "preferencial"
+            continue
+        return "obrigatório"
+    return pior
+
+
+# ---- anos de experiência pedidos
+RE_ANOS = re.compile(
+    r"(?:minimum (?:of )?|at least |min\.? |minimo (?:de )?|al menos |pelo menos )?(\d{1,2})\s*\+?\s*"
+    r"(?:-|–|to|a)?\s*(?:\d{1,2}\s*)?\+?\s*(?:years?|yrs|anos|anos de|anos|años)\b(?:\s+\w+){0,5}?\s+"
+    r"(?:of\s+)?(?:\w+\s+){0,4}?(?:experience|experiencia|work experience|industry|industrial)")
+
+
+def anos_pedidos(texto):
+    t = norm(texto)
+    anos = [int(m.group(1)) for m in RE_ANOS.finditer(t) if 0 < int(m.group(1)) <= 15]
+    return max(anos) if anos else None
+
+
+def competencias(texto, lista):
+    t = norm(texto)
+    return [c for c in lista if contem_termo(t, c)]
+
+
+# ---- classificação final
+def classificar(vaga, perfil):
+    """
+    acrescenta flags (relocalização, visto, gmp, anos, competências) e define vaga['nivel']:
+      'perfeita'   -> email imediato
+      'boa'        -> resumo diário
+      'descartada' -> não aparece nem é enviada
+    """
+    analisar(vaga, perfil)
+    f = vaga["flags"]
+    desc = vaga.get("descricao", "") or ""
+    pais = vaga.get("pais")
+    f["relocalizacao"] = relocalizacao(desc) if desc else None
+    f["visto"] = visto_uk(desc) if (desc and pais == "GB") else None
+    f["gmp"] = exige_gmp(desc) if desc else None
+    f["anos"] = anos_pedidos(desc) if desc else None
+    comp = competencias(desc + " " + vaga.get("titulo", ""), perfil.get("competencias_cv", []))
+    f["competencias"] = comp
+    p = vaga.get("pontuacao", 50) + min(20, 4 * len(comp))
+    if f["relocalizacao"] == "sim":
+        p += 10
+    if f["anos"] and f["anos"] >= int(perfil.get("anos_max", 5)):
+        p -= 15
+    if f["gmp"] == "preferencial":
+        p -= 5
+    vaga["pontuacao"] = max(0, min(100, p))
+
+    motivos = []
+    if f.get("carro"):
+        motivos.append("pede carta/carro")
+    if any(n == "obrigatório" for n in f.get("linguas", {}).values()) or f.get("lingua_anuncio"):
+        motivos.append("exige outra língua")
+    if f["gmp"] == "obrigatório" and not perfil.get("aceitar_gmp", False):
+        motivos.append("exige experiência GMP")
+    if pais not in ("PT",) and f["relocalizacao"] == "nao":
+        motivos.append("sem relocalização")
+    if pais == "GB" and f["visto"] == "nao":
+        motivos.append("Reino Unido sem patrocínio de visto")
+    if f.get("phd") == "obrigatório" and re.search(r"post-?doc|postdoctoral", norm(vaga.get("titulo", ""))):
+        motivos.append("pós-doc")
+    f["motivos_descartada"] = motivos
+
+    if motivos:
+        nivel = "descartada"
+    elif pais == "PT":
+        nivel = "perfeita"  # em Portugal: manda todas
+    elif not f.get("verificado"):
+        nivel = "boa"       # não deu para ler o anúncio
+    elif f["relocalizacao"] == "sim" and (pais != "GB" or f["visto"] == "sim") \
+            and not (f["anos"] and f["anos"] >= int(perfil.get("anos_max", 5))) \
+            and vaga["pontuacao"] >= int(perfil.get("pontuacao_minima_perfeita", 55)):
+        nivel = "perfeita"
+    else:
+        nivel = "boa"
+    vaga["nivel"] = nivel
+    return vaga

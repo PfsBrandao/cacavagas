@@ -1,0 +1,396 @@
+# -*- coding: utf-8 -*-
+"""
+CaçaVagas — robô na nuvem (corre no GitHub Actions de hora a hora).
+
+  1. pesquisa portais das empresas + LinkedIn + jobRxiv (+ Jooble se houver chave)
+  2. lê e classifica as vagas novas (perfeita / boa / descartada)
+  3. guarda tudo no Supabase
+  4. email imediato com as vagas PERFEITAS novas
+  5. uma vez por dia (a partir das 8h de Lisboa): confirma se as vagas continuam abertas
+     e envia o resumo diário com as vagas BOAS
+
+Variáveis de ambiente (segredos do GitHub):
+  CHAVE, GMAIL_APP_PASSWORD, EMAIL   (obrigatórias)
+  JOOBLE_CHAVE                        (opcional)
+"""
+import json
+import os
+import smtplib
+import sys
+import threading
+import time
+import traceback
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import date, datetime, timedelta
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+from html import escape
+from zoneinfo import ZoneInfo
+
+import requests
+
+import filtros as F
+import fontes as S
+
+PASTA = os.path.dirname(os.path.abspath(__file__))
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://bqzinbtdophiyveftctd.supabase.co")
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "sb_publishable_U1h4r5oKYummaZyHI29Jkw_nxH4ETK9")
+CHAVE = os.environ.get("CHAVE", "")
+EMAIL = os.environ.get("EMAIL", "pedrofsbrandao@gmail.com")
+GMAIL_PASS = os.environ.get("GMAIL_APP_PASSWORD", "").replace(" ", "")
+PAGINA = os.environ.get("PAGINA_URL", "")
+LISBOA = ZoneInfo("Europe/Lisbon")
+HORA_RESUMO = int(os.environ.get("HORA_RESUMO", "8"))
+PARAR = threading.Event()
+ERROS = []
+
+
+def log(msg):
+    print(datetime.now(LISBOA).strftime("%H:%M:%S ") + str(msg), flush=True)
+
+
+# ===================================================================== Supabase
+def rpc(nome, **args):
+    args = {"p_" + k: v for k, v in args.items()}
+    args["p_chave"] = CHAVE
+    for tentativa in range(4):
+        try:
+            r = requests.post(f"{SUPABASE_URL}/rest/v1/rpc/{nome}", json=args, timeout=60,
+                              headers={"apikey": SUPABASE_KEY, "Authorization": f"Bearer {SUPABASE_KEY}",
+                                       "Content-Type": "application/json"})
+            if r.status_code < 300:
+                return r.json() if r.text else None
+            if r.status_code < 500:
+                raise RuntimeError(f"Supabase {nome}: {r.status_code} {r.text[:300]}")
+        except requests.RequestException as e:
+            log(f"Supabase indisponível ({e}); nova tentativa…")
+        time.sleep(5 * (tentativa + 1))
+    raise RuntimeError(f"Supabase {nome} falhou repetidamente")
+
+
+def config(k, v=None):
+    return rpc("robo_config", k=k, v=v)
+
+
+# ===================================================================== pesquisa
+def carregar():
+    perfil = json.load(open(os.path.join(PASTA, "perfil.json"), encoding="utf-8"))
+    empresas = json.load(open(os.path.join(PASTA, "empresas.json"), encoding="utf-8"))
+    try:
+        corr = json.loads(config("empresas_corrigidas") or "{}")
+    except Exception:
+        corr = {}
+    empresas = [dict(corr[e["nome"]], ativo=e.get("ativo", True)) if e["nome"] in corr else e for e in empresas]
+    if os.environ.get("JOOBLE_CHAVE"):
+        perfil["jooble_chave"] = os.environ["JOOBLE_CHAVE"]
+    return perfil, empresas
+
+
+def pesquisar(perfil, empresas):
+    """devolve (lista de vagas, correções workday)"""
+    todas, corrigidas = [], {}
+    emps = [e for e in empresas if e.get("ativo", True) and e["tipo"] in S.BUSCAR_EMPRESA]
+    portais = ["linkedin", "jobrxiv"] + (["jooble"] if perfil.get("jooble_chave") else [])
+
+    def emp_tarefa(emp):
+        fn = S.BUSCAR_EMPRESA[emp["tipo"]]
+        try:
+            return emp, emp, fn(emp, perfil, log, PARAR), None
+        except Exception as e:  # noqa
+            if emp["tipo"] == "workday":
+                c = S.workday_descobrir(emp, log)
+                if c and (c["site"] != emp["site"] or c["wd"] != emp["wd"]):
+                    try:
+                        return emp, c, fn(c, perfil, log, PARAR), None
+                    except Exception as e2:  # noqa
+                        return emp, emp, [], str(e2)
+            return emp, emp, [], str(e)
+
+    def portais_tarefa():
+        res = []
+        for k in portais:
+            try:
+                v = S.BUSCAR_PORTAL[k]({}, perfil, log, PARAR)
+                log(f"✓ {k}: {len(v)}")
+                res += v
+            except Exception as e:  # noqa
+                log(f"✗ {k}: {e}")
+                ERROS.append((k, str(e)[:200]))
+        return res
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        fp = pool.submit(portais_tarefa)
+        for fut in as_completed([pool.submit(emp_tarefa, e) for e in emps]):
+            orig, usada, vagas, erro = fut.result()
+            if usada is not orig:
+                corrigidas[orig["nome"]] = usada
+            if erro:
+                log(f"✗ {orig['nome']}: {erro}")
+                ERROS.append((orig["nome"], erro[:200]))
+            else:
+                log(f"✓ {orig['nome']}: {len(vagas)}")
+            todas += vagas
+        todas += fp.result()
+    return todas, corrigidas
+
+
+def chave_dup(titulo, empresa):
+    import re
+    return re.sub(r"\W+", "", F.norm(titulo)) + "|" + re.sub(r"\W+", "", F.norm(empresa))[:10]
+
+
+def processar(vagas, conhecidas, perfil, primeira_vez):
+    """separa conhecidas (só 'tocar') das novas (classificar e inserir)"""
+    tocar, novas = set(), {}
+    dups = {chave_dup(r["titulo"] or "", r["empresa"] or "") for r in conhecidas.values()}
+    limite = (date.today() - timedelta(days=int(perfil.get("dias_maximos", 30)) * 3)).isoformat()
+    for v in vagas:
+        if not v.get("europa", True):
+            continue
+        vid = S.id_vaga(v)
+        if vid in conhecidas:
+            tocar.add(vid)
+            continue
+        if vid in novas:
+            continue
+        F.classificar(v, perfil)
+        extra = v.pop("flags_extra", None) or {}
+        if extra.get("prazo"):
+            v["flags"]["prazo"] = extra["prazo"]
+            if extra["prazo"] < date.today().isoformat():
+                v["aberta"] = 0
+                v["motivo_fechada"] = "prazo terminou em " + extra["prazo"]
+        if v.get("publicado") and v["publicado"] < limite:
+            continue
+        k = chave_dup(v["titulo"], v["empresa"])
+        avisada = primeira_vez or v["nivel"] == "descartada" or not v.get("aberta", 1) or k in dups
+        dups.add(k)
+        novas[vid] = {
+            "id": vid, "fonte": v["fonte"], "empresa": v["empresa"], "titulo": v["titulo"], "local": v["local"][:300],
+            "pais": v["pais"] or "?", "url": v["url"], "publicado": v.get("publicado") or "",
+            "descricao": (v.get("descricao") or "")[:20000], "extra": v.get("extra", {}), "flags": v["flags"],
+            "pontuacao": v.get("pontuacao", 0), "nivel": v["nivel"], "aberta": bool(v.get("aberta", 1)),
+            "motivo_fechada": v.get("motivo_fechada", ""), "avisada": avisada,
+        }
+    return tocar, list(novas.values())
+
+
+def verificar_abertas(conhecidas, tocadas):
+    """confirma, no site original, se as vagas guardadas continuam a aceitar candidaturas"""
+    hoje = date.today().isoformat()
+    agora = datetime.now(ZoneInfo("UTC"))
+    fechar, ok, ver = [], [], []
+    for vid, r in conhecidas.items():
+        if not r["aberta"] or r["estado"] == "escondida" or r.get("nivel") == "descartada" and r["estado"] != "guardada":
+            continue
+        fl = r.get("flags") or {}
+        if fl.get("prazo") and fl["prazo"] < hoje:
+            fechar.append({"id": vid, "motivo": "prazo terminou em " + fl["prazo"]})
+            continue
+        if vid in tocadas:
+            continue
+        tipo = (r.get("extra") or {}).get("tipo")
+        if tipo in (None, "visto"):
+            try:
+                uv = datetime.fromisoformat(r["ultimo_visto"].replace("Z", "+00:00"))
+                if (agora - uv).days >= 4:
+                    fechar.append({"id": vid, "motivo": "deixou de aparecer nas pesquisas"})
+            except Exception:
+                pass
+            continue
+        ver.append(r)
+    log(f"A confirmar {len(ver)} vagas no site original…")
+
+    def um(r):
+        return r["id"], S.verificar({"url": r["url"], "extra": r.get("extra") or {}})
+
+    li = [r for r in ver if (r.get("extra") or {}).get("tipo") == "linkedin"]
+    outras = [r for r in ver if r not in li]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        fl = pool.submit(lambda: [um(r) for r in li])
+        res = [f.result() for f in as_completed([pool.submit(um, r) for r in outras])] + fl.result()
+    for vid, (aberta, motivo) in res:
+        if aberta is False:
+            fechar.append({"id": vid, "motivo": motivo})
+        elif aberta is True:
+            ok.append(vid)
+    if fechar:
+        rpc("robo_fechar", itens=fechar)
+    if ok:
+        rpc("robo_verificadas", ids=ok)
+    log(f"{len(ok)} confirmadas abertas, {len(fechar)} fechadas.")
+    return len(fechar)
+
+
+# ===================================================================== email
+PAISES = F.NOMES_PAISES
+
+
+def _dmy(iso):
+    return f"{iso[8:10]}/{iso[5:7]}/{iso[0:4]}" if iso and len(iso) >= 10 else ""
+
+
+def cartao_html(v):
+    fl = v.get("flags") or {}
+    etq = []
+    if fl.get("relocalizacao") == "sim":
+        etq.append(("#e6f4ea", "#1d7a3a", "✈ ajuda à relocalização"))
+    if fl.get("visto") == "sim":
+        etq.append(("#e6f4ea", "#1d7a3a", "patrocina visto"))
+    if fl.get("prazo"):
+        etq.append(("#fff4e0", "#a0620a", "candidaturas até " + _dmy(fl["prazo"])))
+    if fl.get("phd") == "obrigatório":
+        etq.append(("#e8eefc", "#2b59c3", "pede PhD — estás a terminar"))
+    if fl.get("anos"):
+        etq.append(("#eef0ee", "#4a534f", f"pede {fl['anos']}+ anos"))
+    for l, n in (fl.get("linguas") or {}).items():
+        etq.append(("#fff4e0", "#a0620a", f"{F.NOMES_LINGUAS.get(l, l)} é vantagem"))
+    if fl.get("gmp") == "preferencial":
+        etq.append(("#fff4e0", "#a0620a", "GMP é vantagem"))
+    if not fl.get("verificado"):
+        etq.append(("#eef0ee", "#4a534f", "anúncio não lido — confirma requisitos"))
+    comp = fl.get("competencias") or []
+    pais = PAISES.get(v.get("pais"), "")
+    pub = f"Publicada a {_dmy(v['publicado'])}" if v.get("publicado") else "Data de publicação desconhecida"
+    tags = "".join(f'<span style="display:inline-block;background:{b};color:{c};border-radius:9px;padding:1px 8px;'
+                   f'font-size:12px;margin:2px 4px 0 0">{escape(t)}</span>' for b, c, t in etq)
+    return f"""<div style="border:1px solid #e2e5e1;border-radius:10px;padding:12px 14px;margin:0 0 10px">
+<div style="font-size:16px;font-weight:600"><a href="{escape(v['url'])}" style="color:#0f6b5c;text-decoration:none">{escape(v['titulo'])}</a></div>
+<div style="color:#444;font-size:13.5px;margin-top:2px"><b>{escape(v.get('empresa') or '—')}</b> · {escape((v.get('local') or '')[:110])}{(' · ' + escape(pais)) if pais and F.norm(pais) not in F.norm(v.get('local') or '') else ''}</div>
+<div style="color:#666;font-size:13px">{pub} · encaixe {v.get('pontuacao', 0)}/100{(' · ' + escape(', '.join(comp[:6]))) if comp else ''}</div>
+<div style="margin-top:4px">{tags}</div></div>"""
+
+
+def enviar(assunto, corpo_html):
+    if not GMAIL_PASS:
+        log("(sem GMAIL_APP_PASSWORD: email não enviado) " + assunto)
+        return False
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = assunto
+    msg["From"] = f"CaçaVagas <{EMAIL}>"
+    msg["To"] = EMAIL
+    rodape = (f'<p style="margin-top:16px"><a href="{escape(PAGINA)}" style="background:#0f6b5c;color:#fff;'
+              f'padding:8px 14px;border-radius:7px;text-decoration:none">Abrir o CaçaVagas</a></p>' if PAGINA else "")
+    html = (f'<div style="font-family:Segoe UI,Arial,sans-serif;max-width:640px;color:#1d2321">{corpo_html}{rodape}'
+            f'<p style="color:#999;font-size:11.5px;margin-top:18px">Enviado automaticamente pelo CaçaVagas.</p></div>')
+    msg.attach(MIMEText(html, "html", "utf-8"))
+    for t in range(3):
+        try:
+            with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=60) as s:
+                s.login(EMAIL, GMAIL_PASS)
+                s.sendmail(EMAIL, [EMAIL], msg.as_string())
+            log("email enviado: " + assunto)
+            return True
+        except Exception as e:  # noqa
+            log(f"falha a enviar email ({e})")
+            time.sleep(10)
+    return False
+
+
+def email_imediato():
+    vagas = rpc("robo_por_avisar", tipo="imediato") or []
+    if not vagas:
+        return 0
+    pt = [v for v in vagas if v.get("pais") == "PT"]
+    fora = [v for v in vagas if v.get("pais") != "PT"]
+    primeira = vagas[0]
+    if len(vagas) == 1:
+        assunto = f"⭐ {primeira['titulo']} — {primeira.get('empresa') or ''} ({PAISES.get(primeira.get('pais'), primeira.get('local', ''))})"
+    else:
+        assunto = f"⭐ {len(vagas)} vagas novas para ti: {primeira['titulo']} — {primeira.get('empresa') or ''} e mais {len(vagas) - 1}"
+    corpo = ""
+    if fora:
+        corpo += f'<h2 style="font-size:17px">✈ Fora de Portugal, com ajuda à relocalização ({len(fora)})</h2>' + \
+                 "".join(cartao_html(v) for v in fora)
+    if pt:
+        corpo += f'<h2 style="font-size:17px">🇵🇹 Em Portugal ({len(pt)})</h2>' + "".join(cartao_html(v) for v in pt)
+    if enviar(assunto[:180], corpo):
+        rpc("robo_marcar_avisadas", ids=[v["id"] for v in vagas], tipo="imediato")
+    return len(vagas)
+
+
+def email_resumo(fechadas):
+    vagas = rpc("robo_por_avisar", tipo="resumo") or []
+    erros = ""
+    if ERROS:
+        erros = ('<h3 style="font-size:14px;color:#a8322d">Fontes com problemas nesta pesquisa</h3><ul style="font-size:12.5px;color:#666">'
+                 + "".join(f"<li>{escape(n)}: {escape(e)}</li>" for n, e in ERROS[:30]) + "</ul>")
+    if not vagas and not erros:
+        return 0
+    corpo = f'<h2 style="font-size:17px">Resumo diário — {len(vagas)} vagas boas novas</h2>' \
+            f'<p style="color:#666;font-size:13px">Passam todos os teus filtros, mas o anúncio não fala de ' \
+            f'relocalização (ou pede mais anos de experiência). {fechadas} vagas antigas fecharam e saíram da lista.</p>'
+    porpais = {}
+    for v in vagas:
+        porpais.setdefault(PAISES.get(v.get("pais"), "Outros / desconhecido"), []).append(v)
+    for p in sorted(porpais, key=lambda x: (-len(porpais[x]), x)):
+        corpo += f'<h3 style="font-size:15px;margin:14px 0 6px">{escape(p)} ({len(porpais[p])})</h3>'
+        corpo += "".join(cartao_html(v) for v in sorted(porpais[p], key=lambda v: v.get("publicado") or "", reverse=True))
+    corpo += erros
+    if enviar(f"CaçaVagas — resumo diário: {len(vagas)} vagas boas", corpo):
+        rpc("robo_marcar_avisadas", ids=[v["id"] for v in vagas], tipo="resumo")
+    return len(vagas)
+
+
+# ===================================================================== principal
+def main():
+    if not CHAVE:
+        sys.exit("Falta o segredo CHAVE.")
+    inicio = time.time()
+    agora = datetime.now(LISBOA)
+    hoje = agora.date().isoformat()
+    perfil, empresas = carregar()
+    conhecidas = {r["id"]: r for r in (rpc("robo_conhecidas") or [])}
+    S.CONHECIDOS.update(conhecidas)
+    primeira_vez = not config("inicializado")
+    log(f"{len(conhecidas)} vagas já conhecidas. Primeira execução: {primeira_vez}")
+
+    vagas, corrigidas = pesquisar(perfil, empresas)
+    if corrigidas:
+        try:
+            atual = json.loads(config("empresas_corrigidas") or "{}")
+        except Exception:
+            atual = {}
+        atual.update(corrigidas)
+        config("empresas_corrigidas", json.dumps(atual, ensure_ascii=False))
+
+    tocar, novas = processar(vagas, conhecidas, perfil, primeira_vez)
+    for i in range(0, len(novas), 40):
+        rpc("robo_inserir", vagas=novas[i:i + 40])
+    if tocar:
+        rpc("robo_tocar", ids=list(tocar))
+    niveis = {n: sum(1 for v in novas if v["nivel"] == n) for n in ("perfeita", "boa", "descartada")}
+    log(f"Novas: {len(novas)} {niveis} · vistas de novo: {len(tocar)}")
+
+    if primeira_vez:
+        config("inicializado", hoje)
+        config("ultimo_resumo", hoje)
+        enviar("✅ CaçaVagas ligado",
+               f"<h2 style='font-size:18px'>O CaçaVagas está a funcionar</h2>"
+               f"<p>Na primeira pesquisa encontrei <b>{len(novas)}</b> vagas: <b>{niveis['perfeita']}</b> perfeitas, "
+               f"{niveis['boa']} boas e {niveis['descartada']} descartadas pelos teus filtros. Estão todas na página.</p>"
+               f"<p>A partir de agora, de hora a hora:</p><ul>"
+               f"<li><b>Email imediato</b> quando surgir uma vaga nova em Portugal, ou fora de Portugal com ajuda à relocalização;</li>"
+               f"<li><b>Resumo diário</b> por volta das {HORA_RESUMO}h com as outras vagas boas.</li></ul>"
+               + (("<p style='color:#a8322d'>Fontes com problemas: " + escape(", ".join(n for n, _ in ERROS)) + "</p>") if ERROS else ""))
+    else:
+        email_imediato()
+        if agora.hour >= HORA_RESUMO and config("ultimo_resumo") != hoje:
+            conhecidas = {r["id"]: r for r in (rpc("robo_conhecidas") or [])}
+            fechadas = verificar_abertas(conhecidas, tocar)
+            email_resumo(fechadas)
+            config("ultimo_resumo", hoje)
+
+    config("ultima_pesquisa", json.dumps({
+        "quando": datetime.now(LISBOA).isoformat(timespec="minutes"), "novas": len(novas),
+        "perfeitas": niveis["perfeita"], "erros": [n for n, _ in ERROS], "segundos": int(time.time() - inicio)},
+        ensure_ascii=False))
+    log(f"Terminado em {int(time.time() - inicio)} s.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        traceback.print_exc()
+        sys.exit(1)

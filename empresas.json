@@ -1,0 +1,568 @@
+[
+ {
+  "nome": "Novartis",
+  "tipo": "workday",
+  "tenant": "novartis",
+  "wd": "wd3",
+  "site": "Novartis_Careers",
+  "ativo": true
+ },
+ {
+  "nome": "Sandoz",
+  "tipo": "workday",
+  "tenant": "sandoz",
+  "wd": "wd3",
+  "site": "Sandoz_Careers",
+  "ativo": true
+ },
+ {
+  "nome": "GSK",
+  "tipo": "workday",
+  "tenant": "gsk",
+  "wd": "wd5",
+  "site": "GSKCareers",
+  "ativo": true
+ },
+ {
+  "nome": "AstraZeneca",
+  "tipo": "workday",
+  "tenant": "astrazeneca",
+  "wd": "wd3",
+  "site": "Careers",
+  "ativo": true
+ },
+ {
+  "nome": "Pfizer",
+  "tipo": "workday",
+  "tenant": "pfizer",
+  "wd": "wd1",
+  "site": "PfizerCareers",
+  "ativo": true
+ },
+ {
+  "nome": "Thermo Fisher Scientific (inclui Patheon/PPD)",
+  "tipo": "workday",
+  "tenant": "thermofisher",
+  "wd": "wd5",
+  "site": "ThermoFisherCareers",
+  "ativo": true
+ },
+ {
+  "nome": "Roche",
+  "tipo": "workday",
+  "tenant": "roche",
+  "wd": "wd3",
+  "site": "roche-ext",
+  "ativo": true
+ },
+ {
+  "nome": "Lonza",
+  "tipo": "workday",
+  "tenant": "lonza",
+  "wd": "wd3",
+  "site": "Lonza_Careers",
+  "ativo": true
+ },
+ {
+  "nome": "Johnson & Johnson",
+  "tipo": "workday",
+  "tenant": "jj",
+  "wd": "wd5",
+  "site": "JJ",
+  "ativo": true
+ },
+ {
+  "nome": "Takeda",
+  "tipo": "workday",
+  "tenant": "takeda",
+  "wd": "wd3",
+  "site": "External",
+  "ativo": true
+ },
+ {
+  "nome": "Bristol Myers Squibb",
+  "tipo": "workday",
+  "tenant": "bristolmyerssquibb",
+  "wd": "wd5",
+  "site": "BMS",
+  "ativo": true
+ },
+ {
+  "nome": "MSD (Merck Sharp & Dohme)",
+  "tipo": "workday",
+  "tenant": "msd",
+  "wd": "wd5",
+  "site": "SearchJobs",
+  "ativo": true
+ },
+ {
+  "nome": "Eli Lilly",
+  "tipo": "workday",
+  "tenant": "lilly",
+  "wd": "wd5",
+  "site": "LLY",
+  "ativo": true
+ },
+ {
+  "nome": "Boehringer Ingelheim",
+  "tipo": "workday",
+  "tenant": "boehringer",
+  "wd": "wd3",
+  "site": "BI",
+  "ativo": true
+ },
+ {
+  "nome": "Teva",
+  "tipo": "workday",
+  "tenant": "teva",
+  "wd": "wd3",
+  "site": "TEVA",
+  "ativo": true
+ },
+ {
+  "nome": "Organon",
+  "tipo": "workday",
+  "tenant": "organon",
+  "wd": "wd5",
+  "site": "organoncareers",
+  "ativo": true
+ },
+ {
+  "nome": "Abbott",
+  "tipo": "workday",
+  "tenant": "abbott",
+  "wd": "wd5",
+  "site": "abbottcareers",
+  "ativo": true
+ },
+ {
+  "nome": "Zoetis",
+  "tipo": "workday",
+  "tenant": "zoetis",
+  "wd": "wd5",
+  "site": "zoetis",
+  "ativo": true
+ },
+ {
+  "nome": "Gilead",
+  "tipo": "workday",
+  "tenant": "gilead",
+  "wd": "wd1",
+  "site": "gileadcareers",
+  "ativo": true
+ },
+ {
+  "nome": "Amgen",
+  "tipo": "workday",
+  "tenant": "amgen",
+  "wd": "wd1",
+  "site": "Careers",
+  "ativo": true
+ },
+ {
+  "nome": "Moderna",
+  "tipo": "workday",
+  "tenant": "modernatx",
+  "wd": "wd1",
+  "site": "M_tx",
+  "ativo": true
+ },
+ {
+  "nome": "Viatris",
+  "tipo": "workday",
+  "tenant": "viatris",
+  "wd": "wd5",
+  "site": "Careers",
+  "ativo": true
+ },
+ {
+  "nome": "IQVIA",
+  "tipo": "workday",
+  "tenant": "iqvia",
+  "wd": "wd1",
+  "site": "IQVIA",
+  "ativo": true
+ },
+ {
+  "nome": "ICON plc",
+  "tipo": "workday",
+  "tenant": "icon",
+  "wd": "wd3",
+  "site": "broadbean_external",
+  "ativo": true
+ },
+ {
+  "nome": "Labcorp",
+  "tipo": "workday",
+  "tenant": "labcorp",
+  "wd": "wd1",
+  "site": "External",
+  "ativo": true
+ },
+ {
+  "nome": "UCB",
+  "tipo": "workday",
+  "tenant": "ucb",
+  "wd": "wd3",
+  "site": "UCB",
+  "ativo": true
+ },
+ {
+  "nome": "Bayer",
+  "tipo": "workday",
+  "tenant": "bayer",
+  "wd": "wd3",
+  "site": "Bayer_Careers",
+  "ativo": true
+ },
+ {
+  "nome": "Charles River Laboratories",
+  "tipo": "workday",
+  "tenant": "crl",
+  "wd": "wd5",
+  "site": "crl-careers",
+  "ativo": true
+ },
+ {
+  "nome": "Eurofins",
+  "tipo": "smartrecruiters",
+  "id": "Eurofins",
+  "ativo": true
+ },
+ {
+  "nome": "Hovione",
+  "tipo": "icims",
+  "host": "en-careers-hovione.icims.com",
+  "ativo": true
+ },
+ {
+  "nome": "Net-Empregos (portal PT)",
+  "tipo": "pagina",
+  "fonte": "Net-Empregos",
+  "termos": "termos_pesquisa_pt",
+  "url": "https://www.net-empregos.com/pesquisa-empregos.asp?chaves={termo}&cidade=&categoria=0&zona=0&tipo=0",
+  "local_padrao": "Portugal",
+  "pais": "PT",
+  "ativo": true
+ },
+ {
+  "nome": "Sanofi",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Novo Nordisk",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Merck KGaA",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Bial",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Bluepharma",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Tecnimede",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Medinfar",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Generis",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Atral",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Grifols",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Almirall",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Esteve",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Ferrer",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Laboratorios Rovi",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Faes Farma",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "PharmaMar",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Reig Jofre",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Servier",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Ipsen",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Pierre Fabre",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Chiesi",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Menarini",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Recordati",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Zambon",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Gedeon Richter",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Krka",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Polpharma",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Orion Pharma",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Lundbeck",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "LEO Pharma",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Ferring",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Octapharma",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Siegfried",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Recipharm",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Fresenius Kabi",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Catalent",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Corden Pharma",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Cambrex",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Olon",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Fareva",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Delpharm",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Aenova",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Vetter",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Sartorius",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "SGS",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Intertek",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "ALS Global",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Bureau Veritas",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Mérieux NutriSciences",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Element Materials Technology",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Synlab",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "BioNTech",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "CSL Behring",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Biogen",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Astellas",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Daiichi Sankyo",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Galderma",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Haleon",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Perrigo",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Stada",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Hikma",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Accord Healthcare",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Zentiva",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Medochemie",
+  "tipo": "link",
+  "ativo": true
+ }
+]

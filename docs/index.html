@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>CaçaVagas</title>
+<style>
+:root{--bg:#f5f6f4;--ink:#1d2321;--muted:#66706b;--line:#e2e5e1;--acc:#0f6b5c;--acc2:#e7f3f0;
+--warn:#a0620a;--warnbg:#fff4e0;--bad:#a8322d;--badbg:#fdecea;--ok:#1d7a3a;--okbg:#e6f4ea;--new:#2b59c3;--newbg:#e8eefc}
+*{box-sizing:border-box}
+body{margin:0;font:14.5px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#123c35;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:650}
+header .info{font-size:12px;opacity:.8;flex:1;text-align:right}
+nav{display:flex;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto;padding:0 8px}
+nav a{padding:11px 12px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+nav a.ativo{color:var(--acc);border-color:var(--acc);font-weight:600}
+nav a .n{background:var(--line);border-radius:9px;padding:0 6px;font-size:11.5px;margin-left:3px}
+main{padding:14px;max-width:1100px;margin:0 auto}
+button,select,input{font:inherit}
+button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:7px;padding:5px 10px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.on{background:var(--acc2);border-color:var(--acc);color:var(--acc)}
+.filtros{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.filtros label{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:13px}
+.filtros select,.filtros input[type=text],.filtros input[type=date]{border:1px solid var(--line);border-radius:6px;padding:5px 7px;background:#fff;color:var(--ink);max-width:100%}
+#fTexto{width:200px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--line);padding:5px 10px}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--acc);color:#fff}
+.resumo{display:flex;align-items:center;gap:8px;margin:2px 0 8px;color:var(--muted);font-size:13px;flex-wrap:wrap}
+.dia{font-size:12px;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:16px 0 6px}
+.vaga{background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:8px}
+.vaga.nova{border-left:4px solid var(--new)}
+.vaga.perfeita{box-shadow:inset 0 0 0 1px #e9c46a}
+.vaga h3{margin:0;font-size:15.5px;font-weight:620}
+.vaga h3 a{color:var(--ink);text-decoration:none}.vaga h3 a:hover{color:var(--acc);text-decoration:underline}
+.meta{color:var(--muted);font-size:13px}.meta b{color:var(--ink);font-weight:560}
+.etq{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.t{font-size:11.5px;padding:1px 7px;border-radius:9px;background:#eef0ee;color:#4a534f;white-space:nowrap;text-decoration:none}
+.t.new{background:var(--newbg);color:var(--new);font-weight:650}.t.ok{background:var(--okbg);color:var(--ok)}
+.t.w{background:var(--warnbg);color:var(--warn)}.t.b{background:var(--badbg);color:var(--bad)}
+.t.star{background:#fdf3d4;color:#8a6200;font-weight:650}
+.acoes{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.acoes button{font-size:12.5px;padding:4px 9px}
+.acoes .sp{flex:1}
+.pont{font-size:12px;color:var(--muted)}.pont b{color:var(--acc);font-size:14px}
+.det{display:none;border-top:1px solid var(--line);margin-top:8px;padding-top:8px;white-space:pre-wrap;font-size:13px;max-height:420px;overflow:auto;color:#333}
+.det.aberto{display:block}
+.nota{width:100%;border:1px solid var(--line);border-radius:6px;padding:5px 7px;margin-top:6px;font-size:13px}
+.vazio{text-align:center;color:var(--muted);padding:40px 12px;background:#fff;border:1px dashed var(--line);border-radius:10px}
+.paisdd{position:relative}
+.paisdd .menu{display:none;position:absolute;z-index:5;top:110%;left:0;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;width:300px;max-height:320px;overflow:auto;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+.paisdd.aberto .menu{display:block}
+.paisdd .menu label{display:inline-flex;width:48%;color:var(--ink);font-size:13px}
+#login{max-width:420px;margin:60px auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px}
+#login input{width:100%;border:1px solid var(--line);border-radius:7px;padding:8px;margin:10px 0}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#123c35;color:#fff;padding:9px 15px;border-radius:8px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%}
+.toast.v{opacity:1}
+#maisF{display:none}
+@media (max-width:640px){#fTexto{width:100%}.filtros{gap:8px}#maisF{display:inline-block}.extraF{display:none!important}.filtros.aberto .extraF{display:flex!important}}
+</style>
+</head>
+<body>
+<header><h1>CaçaVagas</h1><div class="info" id="info"></div></header>
+<div id="login" style="display:none">
+  <h2 style="margin:0 0 6px;font-size:17px">Entrar</h2>
+  <p class="meta">Cola a chave de acesso (está no email/instruções). Fica guardada neste aparelho.</p>
+  <input id="chaveIn" type="password" placeholder="chave">
+  <button class="pri" onclick="entrar()">Entrar</button>
+</div>
+<div id="app" style="display:none">
+<nav id="nav">
+  <a data-p="vagas" class="ativo">Vagas <span class="n" id="nVagas">0</span></a>
+  <a data-p="guardadas">Guardadas <span class="n" id="nGuard">0</span></a>
+  <a data-p="candidaturas">Candidaturas <span class="n" id="nCand">0</span></a>
+</nav>
+<main>
+  <section id="p-vagas">
+    <div class="filtros" id="filtros">
+      <div class="seg" id="segNivel">
+        <button data-n="perfeita">⭐ Perfeitas</button><button data-n="boa" class="on">Perfeitas + boas</button><button data-n="todas">Todas</button>
+      </div>
+      <input type="text" id="fTexto" placeholder="Procurar…">
+      <button id="maisF" onclick="document.getElementById('filtros').classList.toggle('aberto')">Mais filtros ▾</button>
+      <label class="extraF">Publicada
+        <select id="fPub"><option value="0">em qualquer data</option><option value="1">últimas 24 h</option><option value="3">últimos 3 dias</option>
+          <option value="7">últimos 7 dias</option><option value="14">últimos 14 dias</option><option value="30" selected>últimos 30 dias</option>
+          <option value="60">últimos 60 dias</option><option value="d">desde…</option></select></label>
+      <input type="date" id="fDesde" class="extraF" style="display:none">
+      <label class="extraF">Ordenar
+        <select id="fOrdem"><option value="pub">Data de publicação</option><option value="pont">Melhor encaixe</option><option value="visto">Quando apareceu</option></select></label>
+      <div class="paisdd extraF" id="paisDD"><button onclick="document.getElementById('paisDD').classList.toggle('aberto')">Países: <span id="paisTxt">todos</span> ▾</button><div class="menu" id="paisMenu"></div></div>
+      <label class="extraF"><input type="checkbox" id="fReloc"> só com relocalização</label>
+      <label class="extraF"><input type="checkbox" id="fNovas"> só novas</label>
+      <label class="extraF"><input type="checkbox" id="fSemData" checked> incluir sem data</label>
+    </div>
+    <div class="resumo"><span id="contagem"></span><span style="flex:1"></span><button onclick="marcarVistas()">Marcar todas como vistas</button></div>
+    <div id="lista"></div>
+  </section>
+  <section id="p-guardadas" style="display:none"><div id="listaGuard"></div></section>
+  <section id="p-candidaturas" style="display:none"><div id="listaCand"></div></section>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const SB='https://bqzinbtdophiyveftctd.supabase.co', SBK='sb_publishable_U1h4r5oKYummaZyHI29Jkw_nxH4ETK9';
+const PAISES={PT:'Portugal',ES:'Espanha',IE:'Irlanda',GB:'Reino Unido',FR:'França',DE:'Alemanha',NL:'Países Baixos',BE:'Bélgica',LU:'Luxemburgo',CH:'Suíça',AT:'Áustria',IT:'Itália',DK:'Dinamarca',SE:'Suécia',NO:'Noruega',FI:'Finlândia',IS:'Islândia',PL:'Polónia',CZ:'Chéquia',SK:'Eslováquia',HU:'Hungria',SI:'Eslovénia',HR:'Croácia',RO:'Roménia',BG:'Bulgária',GR:'Grécia',CY:'Chipre',MT:'Malta',EE:'Estónia',LV:'Letónia',LT:'Lituânia',RS:'Sérvia',EU:'Europa (vários)','?':'Desconhecido'};
+const LING={de:'alemão',fr:'francês',nl:'neerlandês',it:'italiano',da:'dinamarquês',sv:'sueco',no:'norueguês',fi:'finlandês',pl:'polaco',cs:'checo',hu:'húngaro',el:'grego',ro:'romeno',sk:'eslovaco',sl:'esloveno',hr:'croata',bg:'búlgaro',lt:'lituano',lv:'letão',et:'estónio',ca:'catalão',eu:'basco'};
+let CHAVE='',VAGAS=[],HOJE='',NIVEL='boa',PAISSEL=new Set(Object.keys(PAISES));
+const $=id=>document.getElementById(id);
+const esc=s=>(s??'').toString().replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('v');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('v'),3000)}
+function guardarLocal(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
+function lerLocal(k){try{return localStorage.getItem(k)}catch(e){return null}}
+
+async function rpc(fn,args={}){
+  const r=await fetch(`${SB}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+SBK,'Content-Type':'application/json'},
+    body:JSON.stringify(Object.assign({p_chave:CHAVE},args))});
+  if(!r.ok){const t=await r.text();if(t.includes('chave'))sair();throw new Error(t)}
+  const t=await r.text();return t?JSON.parse(t):null}
+
+// ---------------- entrada (chave no link: ...#k=CHAVE)
+function iniciar(){
+  const m=location.hash.match(/k=([^&]+)/);
+  if(m){CHAVE=decodeURIComponent(m[1]);guardarLocal('cv_chave',CHAVE);history.replaceState(null,'',location.pathname)}
+  else CHAVE=lerLocal('cv_chave')||'';
+  if(!CHAVE){$('login').style.display='block';return}
+  $('app').style.display='block';carregar()}
+function entrar(){CHAVE=$('chaveIn').value.trim();if(!CHAVE)return;guardarLocal('cv_chave',CHAVE);$('login').style.display='none';$('app').style.display='block';carregar()}
+function sair(){guardarLocal('cv_chave',null);CHAVE='';$('app').style.display='none';$('login').style.display='block';toast('Chave inválida')}
+
+async function carregar(){
+  try{const d=await rpc('pagina_listar');VAGAS=d.vagas||[];HOJE=d.hoje;
+    try{const u=JSON.parse(d.ultima||'null');if(u)$('info').textContent=`Última pesquisa: ${u.quando.slice(8,10)}/${u.quando.slice(5,7)} ${u.quando.slice(11,16)} · ${u.novas} novas`}catch(e){}
+    montarPaises();render()}catch(e){if(CHAVE)toast('Erro a carregar: '+e.message.slice(0,80))}}
+
+// ---------------- navegação
+document.querySelectorAll('#nav a').forEach(a=>a.onclick=()=>{
+  document.querySelectorAll('#nav a').forEach(x=>x.classList.toggle('ativo',x===a));
+  ['vagas','guardadas','candidaturas'].forEach(p=>$('p-'+p).style.display=p===a.dataset.p?'block':'none')});
+document.querySelectorAll('#segNivel button').forEach(b=>b.onclick=()=>{NIVEL=b.dataset.n;document.querySelectorAll('#segNivel button').forEach(x=>x.classList.toggle('on',x===b));render()});
+
+// ---------------- datas
+function dias(iso){if(!iso)return null;return Math.round((new Date(HOJE+'T00:00:00')-new Date(iso.slice(0,10)+'T00:00:00'))/864e5)}
+const dmy=iso=>iso?`${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(0,4)}`:'';
+function haQuanto(n){if(n===null)return'';if(n<=0)return'hoje';if(n===1)return'ontem';if(n<7)return`há ${n} dias`;if(n<14)return'há 1 semana';if(n<60)return`há ${Math.floor(n/7)} semanas`;return`há ${Math.floor(n/30)} meses`}
+function grupo(n){if(n===null)return'Sem data de publicação';if(n<=0)return'Hoje';if(n===1)return'Ontem';if(n<7)return'Esta semana';if(n<14)return'Semana passada';if(n<31)return'Este mês';return'Há mais de um mês'}
+
+// ---------------- países
+function montarPaises(){
+  const presentes=new Set(VAGAS.map(v=>v.pais||'?'));
+  const ops=Object.entries(PAISES).filter(([c])=>presentes.has(c)).sort((a,b)=>a[1].localeCompare(b[1]));
+  $('paisMenu').innerHTML=`<div style="margin-bottom:6px"><button onclick="selP(1)">todos</button> <button onclick="selP(0)">nenhum</button> <button onclick="selP(['PT'])">só PT</button></div>`+
+    ops.map(([c,n])=>`<label><input type="checkbox" value="${c}" ${PAISSEL.has(c)?'checked':''} onchange="this.checked?PAISSEL.add(this.value):PAISSEL.delete(this.value);montarPaises();render()"> ${esc(n)} (${VAGAS.filter(v=>(v.pais||'?')===c&&v.aberta).length})</label>`).join('');
+  $('paisTxt').textContent=ops.every(([c])=>PAISSEL.has(c))?'todos':[...PAISSEL].filter(c=>presentes.has(c)).length+' sel.'}
+function selP(v){PAISSEL=new Set(v===1?Object.keys(PAISES):v===0?[]:v);montarPaises();render()}
+document.addEventListener('click',e=>{if(!$('paisDD').contains(e.target))$('paisDD').classList.remove('aberto')});
+
+// ---------------- lista
+const PRIO={'Empresa':0,'LinkedIn':1,'Net-Empregos':2,'jobRxiv':3,'Jooble':4};
+function filtrar(){
+  const txt=norm($('fTexto').value),pub=$('fPub').value;let lim=null;
+  if(pub==='d'&&$('fDesde').value)lim=dias($('fDesde').value);else if(pub!=='0'&&pub!=='d')lim=+pub;
+  let r=VAGAS.filter(v=>v.aberta&&!['escondida','candidatei'].includes(v.estado)).filter(v=>{
+    if(NIVEL==='perfeita'&&v.nivel!=='perfeita')return false;
+    if(NIVEL==='boa'&&v.nivel==='descartada')return false;
+    if(!PAISSEL.has(v.pais||'?'))return false;
+    if($('fReloc').checked&&(v.flags||{}).relocalizacao!=='sim')return false;
+    if($('fNovas').checked&&v.estado!=='nova')return false;
+    const n=dias(v.publicado);if(n===null){if(!$('fSemData').checked)return false}else if(lim!==null&&n>lim)return false;
+    if(txt&&!norm(v.titulo+' '+v.empresa+' '+v.local).includes(txt))return false;return true});
+  const mapa=new Map();
+  for(const v of r){const k=norm(v.titulo).replace(/\W+/g,'')+'|'+norm(v.empresa).replace(/\W+/g,'').slice(0,10);const o=mapa.get(k);
+    if(!o){mapa.set(k,Object.assign({},v,{tambem:[]}));continue}
+    const m=(PRIO[v.fonte]??5)<(PRIO[o.fonte]??5)?v:o,out=m===v?o:v;
+    mapa.set(k,Object.assign({},m,{tambem:[...(o.tambem||[]),{fonte:out.fonte,url:out.url}],publicado:[v.publicado,o.publicado].filter(Boolean).sort()[0]||''}))}
+  r=[...mapa.values()];const ord=$('fOrdem').value;
+  if(ord==='pub')r.sort((a,b)=>(b.publicado||'0').localeCompare(a.publicado||'0')||b.pontuacao-a.pontuacao);
+  if(ord==='pont')r.sort((a,b)=>b.pontuacao-a.pontuacao);
+  if(ord==='visto')r.sort((a,b)=>(b.primeiro_visto||'').localeCompare(a.primeiro_visto||''));
+  return r}
+
+function cartao(v,modo){
+  const f=v.flags||{},et=[],n=dias(v.publicado),pais=PAISES[v.pais]||'';
+  if(v.nivel==='perfeita')et.push('<span class="t star">⭐ perfeita</span>');
+  if(v.nivel==='descartada')et.push(`<span class="t b">descartada: ${esc((f.motivos_descartada||[]).join(', '))}</span>`);
+  if(v.estado==='nova')et.push('<span class="t new">NOVA</span>');
+  if(!v.aberta)et.push(`<span class="t b">FECHADA${v.motivo_fechada?' — '+esc(v.motivo_fechada):''}</span>`);
+  if(f.relocalizacao==='sim')et.push('<span class="t ok">✈ ajuda à relocalização</span>');
+  if(f.visto==='sim')et.push('<span class="t ok">patrocina visto</span>');
+  if(v.pais==='GB'&&f.visto!=='sim')et.push('<span class="t w">visto UK não mencionado</span>');
+  if(f.prazo)et.push(`<span class="t w">candidaturas até ${dmy(f.prazo)}</span>`);
+  if(f.phd==='obrigatório')et.push('<span class="t" style="background:#e8eefc;color:#2b59c3">pede PhD — estás a terminar</span>');
+  if(f.phd==='preferencial')et.push('<span class="t">PhD é vantagem</span>');
+  if(f.anos)et.push(`<span class="t ${f.anos>=5?'w':''}">pede ${f.anos}+ anos</span>`);
+  if(f.gmp==='preferencial')et.push('<span class="t w">GMP é vantagem</span>');
+  Object.entries(f.linguas||{}).filter(([,x])=>x==='preferencial').forEach(([l])=>et.push(`<span class="t w">${LING[l]||l} é vantagem</span>`));
+  if(!f.verificado)et.push('<span class="t">anúncio não lido</span>');
+  (v.tambem||[]).forEach(t=>et.push(`<a class="t" href="${esc(t.url)}" target="_blank">também em ${esc(t.fonte==='Empresa'?'site da empresa':t.fonte)}</a>`));
+  const comp=(f.competencias||[]).slice(0,7).join(', ');
+  return `<div class="vaga ${v.estado==='nova'?'nova':''} ${v.nivel==='perfeita'?'perfeita':''}">
+   <h3><a href="${esc(v.url)}" target="_blank" onclick="vista('${v.id}')">${esc(v.titulo)}</a></h3>
+   <div class="meta"><b>${esc(v.empresa||'—')}</b> · ${esc((v.local||'').slice(0,100))}${pais&&!norm(v.local).includes(norm(pais))?' · '+esc(pais):''} · ${esc(v.fonte==='Empresa'?'site da empresa':v.fonte)}</div>
+   <div class="meta">${v.publicado?`Publicada a <b>${dmy(v.publicado)}</b> (${haQuanto(n)})`:`Sem data · apareceu a ${dmy((v.primeiro_visto||'').slice(0,10))}`}${v.data_candidatura?` · candidatei-me a ${dmy(v.data_candidatura)}`:''}</div>
+   ${comp?`<div class="meta">O teu CV: ${esc(comp)}</div>`:''}
+   <div class="etq">${et.join('')}</div>
+   ${modo?`<input class="nota" placeholder="Notas (contacto, entrevista, salário…)" value="${esc(v.nota||'')}" onchange="nota('${v.id}',this.value)">`:''}
+   <div class="acoes"><span class="pont">encaixe <b>${v.pontuacao}</b></span><span class="sp"></span>
+     ${modo==='cand'?`<button onclick="estado('${v.id}','guardada')">Voltar a guardadas</button>`:
+     `<button class="${v.estado==='guardada'?'on':''}" onclick="estado('${v.id}','${v.estado==='guardada'?'vista':'guardada'}')">${v.estado==='guardada'?'★ Guardada':'☆ Guardar'}</button>
+      <button onclick="estado('${v.id}','candidatei')">Candidatei-me</button>
+      <button onclick="estado('${v.id}','escondida')" title="Não me interessa">✕</button>`}
+     <button onclick="detalhe('${v.id}',this)">Anúncio</button></div>
+   <div class="det" id="d-${modo}-${v.id}"></div></div>`}
+
+function render(){
+  const r=filtrar(),ord=$('fOrdem').value;
+  $('contagem').innerHTML=`<b>${r.length}</b> vagas abertas`;$('nVagas').textContent=r.length;
+  let h='',g=null;
+  if(!r.length)h=VAGAS.length?'<div class="vazio">Nenhuma vaga com estes filtros.</div>':'<div class="vazio">Ainda não há vagas. A primeira pesquisa corre de hora a hora.</div>';
+  for(const v of r.slice(0,500)){if(ord==='pub'){const x=grupo(dias(v.publicado));if(x!==g){h+=`<div class="dia">${x}</div>`;g=x}}h+=cartao(v,'')}
+  $('lista').innerHTML=h;
+  const gu=VAGAS.filter(v=>v.estado==='guardada').sort((a,b)=>(b.publicado||'').localeCompare(a.publicado||''));
+  const ca=VAGAS.filter(v=>v.estado==='candidatei').sort((a,b)=>(b.data_candidatura||'').localeCompare(a.data_candidatura||''));
+  $('nGuard').textContent=gu.length;$('nCand').textContent=ca.length;
+  $('listaGuard').innerHTML=gu.length?gu.map(v=>cartao(v,'g')).join(''):'<div class="vazio">Ainda não guardaste vagas (☆ Guardar).</div>';
+  $('listaCand').innerHTML=ca.length?ca.map(v=>cartao(v,'cand')).join(''):'<div class="vazio">Quando te candidatares, carrega em <b>Candidatei-me</b>.</div>'}
+
+['fTexto','fPub','fDesde','fOrdem','fReloc','fNovas','fSemData'].forEach(id=>$(id).addEventListener(id==='fTexto'?'input':'change',()=>{if(id==='fPub')$('fDesde').style.display=$('fPub').value==='d'?'':'none';render()}));
+
+async function estado(id,e){try{await rpc('pagina_marcar',{p_id:id,p_estado:e});VAGAS.forEach(v=>{if(v.id===id){v.estado=e;if(e==='candidatei')v.data_candidatura=HOJE}});render();
+  toast({guardada:'Guardada',candidatei:'Registada como candidatura',escondida:'Escondida',vista:'Removida das guardadas'}[e]||'OK')}catch(x){toast('Erro: '+x.message.slice(0,60))}}
+function vista(id){const v=VAGAS.find(x=>x.id===id);if(v&&v.estado==='nova'){v.estado='vista';rpc('pagina_marcar',{p_id:id,p_estado:'vista'}).catch(()=>{})}}
+async function nota(id,t){await rpc('pagina_marcar',{p_id:id,p_nota:t});const v=VAGAS.find(x=>x.id===id);if(v)v.nota=t;toast('Nota gravada')}
+async function marcarVistas(){await rpc('pagina_vistas');VAGAS.forEach(v=>{if(v.estado==='nova')v.estado='vista'});render()}
+async function detalhe(id,b){const d=b.closest('.vaga').querySelector('.det');const abrir=!d.classList.contains('aberto');d.classList.toggle('aberto',abrir);
+  if(!abrir)return;d.textContent='A carregar…';try{d.textContent=(await rpc('pagina_vaga',{p_id:id}))||'(Sem descrição guardada — abre o link.)'}catch(e){d.textContent='Erro a carregar.'}vista(id)}
+iniciar();
+</script>
+</body>
+</html>
