@@ -85,10 +85,20 @@ def estacoes(config, log):
          f'node["public_transport"~"^(station|stop_position)$"]["light_rail"="yes"]{bb};'
          ");out;")
     try:
-        r = S.POST("https://overpass-api.de/api/interpreter", data={"data": q}, tentativas=2, timeout=90)
-        if r.status_code != 200:
-            log(f"   Metro: OpenStreetMap respondeu {r.status_code}: {r.text[:120]}")
-        els = (r.json() or {}).get("elements", []) if r.status_code == 200 else []
+        import requests
+        els = []
+        for servidor in ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
+                         "https://maps.mail.ru/osm/tools/overpass/api/interpreter"):
+            try:
+                r = requests.post(servidor, data={"data": q}, timeout=120,
+                                  headers={"User-Agent": UA_OSM, "Accept": "application/json"})
+            except requests.RequestException as e:
+                log(f"   Metro: {servidor.split('/')[2]} indisponível ({e})")
+                continue
+            if r.status_code == 200:
+                els = (r.json() or {}).get("elements", [])
+                break
+            log(f"   Metro: {servidor.split('/')[2]} respondeu {r.status_code}")
         lista = {}
         for e in els:
             nome = (e.get("tags") or {}).get("name")
@@ -130,9 +140,10 @@ class Geo:
             time.sleep(espera)
         self.ultimo = time.time()
         try:
-            r = S.GET("https://nominatim.openstreetmap.org/search", tentativas=1,
-                      params={"q": texto + ", Porto, Portugal", "format": "json", "limit": 1, "countrycodes": "pt"},
-                      headers={"User-Agent": UA_OSM})
+            import requests
+            r = requests.get("https://nominatim.openstreetmap.org/search", timeout=30,
+                             params={"q": texto + ", Porto, Portugal", "format": "json", "limit": 1, "countrycodes": "pt"},
+                             headers={"User-Agent": UA_OSM, "Accept-Language": "pt"})
             d = r.json() if r.status_code == 200 else []
             res = [float(d[0]["lat"]), float(d[0]["lon"])] if d else None
         except Exception:
