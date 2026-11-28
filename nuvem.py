@@ -343,6 +343,47 @@ def enviar(assunto, corpo_html):
     return False
 
 
+NTFY = {"topico": None}
+
+
+def ntfy(titulo, mensagem, link=None, prioridade=3, etiquetas=None):
+    """notificação no telemóvel (app ntfy). O tópico fica guardado só no Supabase (privado)."""
+    if not NTFY["topico"]:
+        return False
+    dados = {"topic": NTFY["topico"], "title": titulo[:200], "message": mensagem[:3500], "priority": prioridade,
+             "tags": etiquetas or []}
+    if link:
+        dados["click"] = link
+    if PAGINA:
+        dados["actions"] = [{"action": "view", "label": "Abrir CaçaVagas", "url": PAGINA, "clear": False}]
+    for t in range(3):
+        try:
+            r = requests.post("https://ntfy.sh/", json=dados, timeout=30)
+            if r.status_code < 300:
+                return True
+            log(f"ntfy respondeu {r.status_code}: {r.text[:150]}")
+        except requests.RequestException as e:
+            log(f"ntfy indisponível ({e})")
+        time.sleep(5)
+    return False
+
+
+def linha_vaga(v):
+    fl = v.get("flags") or {}
+    partes = [", ".join(x for x in [(v.get("local") or "")[:60], PAISES.get(v.get("pais"), "")] if x)]
+    if v.get("publicado"):
+        partes.append("publicada a " + _dmy(v["publicado"]))
+    partes.append(f"encaixe {v.get('pontuacao', 0)}")
+    extras = []
+    if fl.get("relocalizacao") == "sim":
+        extras.append("✈ ajuda à relocalização")
+    if fl.get("prazo"):
+        extras.append("candidaturas até " + _dmy(fl["prazo"]))
+    if fl.get("competencias"):
+        extras.append("do teu CV: " + ", ".join(fl["competencias"][:4]))
+    return " · ".join(p for p in partes if p) + ("\n" + " · ".join(extras) if extras else "")
+
+
 def email_imediato():
     vagas = rpc("robo_por_avisar", tipo="imediato") or []
     if not vagas:
@@ -360,6 +401,16 @@ def email_imediato():
                  "".join(cartao_html(v) for v in fora)
     if pt:
         corpo += f'<h2 style="font-size:17px">🇵🇹 Em Portugal ({len(pt)})</h2>' + "".join(cartao_html(v) for v in pt)
+    if NTFY["topico"]:
+        ok = True
+        for v in vagas[:8]:
+            ok &= ntfy(f"⭐ {v['titulo']} — {v.get('empresa') or ''}", linha_vaga(v), v.get("url"), 4, ["star"])
+        if len(vagas) > 8:
+            ok &= ntfy(f"⭐ E mais {len(vagas) - 8} vagas perfeitas", "Abre o CaçaVagas para as veres todas.", PAGINA, 4)
+        if ok:
+            log(f"{len(vagas)} vagas perfeitas enviadas para o telemóvel")
+            rpc("robo_marcar_avisadas", ids=[v["id"] for v in vagas], tipo="imediato")
+        return len(vagas)
     if enviar(assunto[:180], corpo):
         rpc("robo_marcar_avisadas", ids=[v["id"] for v in vagas], tipo="imediato")
     return len(vagas)
@@ -391,6 +442,17 @@ def email_resumo(fechadas):
         corpo += f'<h3 style="font-size:15px;margin:14px 0 6px">{escape(p)} ({len(porpais[p])})</h3>'
         corpo += "".join(cartao_html(v) for v in sorted(porpais[p], key=lambda v: v.get("publicado") or "", reverse=True))
     corpo += erros
+    if NTFY["topico"]:
+        if vagas:
+            top = sorted(vagas, key=lambda v: -v.get("pontuacao", 0))[:6]
+            msg = "\n".join(f"• {v['titulo']} — {v.get('empresa') or ''} ({PAISES.get(v.get('pais'), '?')})" for v in top)
+            if len(vagas) > 6:
+                msg += f"\n… e mais {len(vagas) - 6}"
+            if pausa:
+                msg += "\n\nFontes em pausa: " + ", ".join(sorted(pausa))[:300]
+            if ntfy(f"Resumo diário: {len(vagas)} vagas boas novas", msg, PAGINA, 3, ["newspaper"]):
+                rpc("robo_marcar_avisadas", ids=[v["id"] for v in vagas], tipo="resumo")
+        return len(vagas)
     if enviar(f"CaçaVagas — resumo diário: {len(vagas)} vagas boas", corpo):
         rpc("robo_marcar_avisadas", ids=[v["id"] for v in vagas], tipo="resumo")
     return len(vagas)
@@ -450,7 +512,13 @@ def main():
     if primeira_vez:
         config("inicializado", hoje)
         config("ultimo_resumo", hoje)
-    if not config("boas_vindas"):
+    NTFY["topico"] = config("ntfy_topico")
+    if not config("boas_vindas") and NTFY["topico"]:
+        total = len(conhecidas) + len(novas)
+        if ntfy("✅ CaçaVagas ligado", f"Já tenho {total} vagas guardadas. A partir de agora recebes aqui as vagas "
+                f"perfeitas logo que saem, e um resumo por volta das {HORA_RESUMO}h.", PAGINA, 4, ["white_check_mark"]):
+            config("boas_vindas", hoje)
+    elif not config("boas_vindas"):
         total = len(conhecidas) + len(novas)
         if enviar("✅ CaçaVagas ligado",
                f"<h2 style='font-size:18px'>O CaçaVagas está a funcionar</h2>"
