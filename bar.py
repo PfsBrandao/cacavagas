@@ -259,6 +259,19 @@ def pesquisar(config, log, parar):
     return vagas, erros
 
 
+RE_PART = re.compile(r"(part.?time|meio.?tempo|tempo parcial|fins? de semana|fim.de.semana|\bextras?\b|\beventos?\b|"
+                     r"\bsabados?\b|\bdomingos?\b|\b(1[0-9]|2[0-9]|[5-9])\s*h(oras)?\s*(por|/|semanais|por semana))")
+RE_FULL = re.compile(r"(full.?time|tempo inteiro|tempo completo|horario completo|jornada completa|\b40\s*h(oras)?\b|"
+                     r"contrato efetivo|efetivo)")
+
+
+def horario(texto):
+    """'part-time', 'full-time', 'ambos' ou None (não indicado)"""
+    t = F.norm(texto)
+    p, f = bool(RE_PART.search(t)), bool(RE_FULL.search(t))
+    return "ambos" if p and f else "part-time" if p else "full-time" if f else None
+
+
 def classificar(v, geo, lista):
     """nível 'perfeita' (concelho com metro e, se houver morada, perto de uma estação) ou 'descartada'"""
     local = v.get("local") or ""
@@ -279,8 +292,7 @@ def classificar(v, geo, lista):
     if any(F.contem_termo(n, x) for x in ["chefe de bar", "head bartender", "bar manager", "mixologist", "mixologista",
                                           "cocktail", "cocktails"]):
         partes.append(("Chefe de bar / cocktails", 10))
-    if re.search(r"part.?time|meio.?tempo|fins? de semana|extras?|eventos?", F.norm(v["titulo"] + " " + (v.get("descricao") or "")[:800])):
-        f["horario"] = "part-time / extras"
+    f["horario"] = horario(v["titulo"] + " " + (v.get("descricao") or "")[:1500])
     if v.get("publicado"):
         try:
             from datetime import date

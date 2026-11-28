@@ -142,6 +142,13 @@ html:not([data-categoria=bar]) .so-bar{display:none!important}
 .vazio b{color:var(--tinta)}
 .mais{display:flex;margin:14px auto}
 
+/* ---------- horário (página do bar) */
+.horario{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--papel);border:1px solid var(--linha);border-radius:12px;padding:4px;margin:2px 0 12px}
+.horario button{border:0;background:none;border-radius:9px;padding:9px 6px;font-weight:600;cursor:pointer;font-size:14.5px}
+.horario button small{font-weight:400;color:var(--cinza)}
+.horario button[aria-pressed=true]{background:var(--uv);color:#fff}
+.horario button[aria-pressed=true] small{color:#F6D3E8}
+
 /* ---------- porquê este encaixe */
 .encaixe{cursor:pointer;border-radius:10px;padding:2px 4px;border:0;background:none;font:inherit;color:inherit}
 .encaixe:hover{background:var(--fundo)}
@@ -313,7 +320,7 @@ html:not([data-categoria=bar]) .so-bar{display:none!important}
       <label class="interruptor">Só as que ainda não vi <input type="checkbox" id="fNovas"></label>
       <label class="interruptor">Incluir vagas sem data <input type="checkbox" id="fSemData" checked></label>
       <label class="interruptor so-quimica">Mostrar vagas que pedem PhD <input type="checkbox" id="fPhd"></label>
-      <label class="interruptor so-bar">Só part-time ou extras <input type="checkbox" id="fPart"></label>
+
     </div>
     <div class="grupo so-quimica">
       <h3>Setor</h3>
@@ -331,6 +338,11 @@ html:not([data-categoria=bar]) .so-bar{display:none!important}
     <div class="barra-pesquisa so-tel">
       <input class="campo" id="fTextoTel" type="search" placeholder="Procurar cargo, empresa, cidade">
       <button class="btn" onclick="folha(true)"><svg><use href="#i-filtro"/></svg>Filtros</button>
+    </div>
+    <div class="horario so-bar" id="segHorario" role="group" aria-label="Horário">
+      <button data-h="" aria-pressed="true">Todas <small id="hTodas"></small></button>
+      <button data-h="part" aria-pressed="false">Part-time <small id="hPart"></small></button>
+      <button data-h="full" aria-pressed="false">Full-time <small id="hFull"></small></button>
     </div>
     <div class="cabeca-lista">
       <h2 id="titLista">Vagas abertas</h2>
@@ -367,6 +379,7 @@ const SB='https://bqzinbtdophiyveftctd.supabase.co', SBK='sb_publishable_U1h4r5o
 const PAISES={PT:'Portugal',ES:'Espanha',IE:'Irlanda',GB:'Reino Unido',FR:'França',DE:'Alemanha',NL:'Países Baixos',BE:'Bélgica',LU:'Luxemburgo',CH:'Suíça',AT:'Áustria',IT:'Itália',DK:'Dinamarca',SE:'Suécia',NO:'Noruega',FI:'Finlândia',IS:'Islândia',PL:'Polónia',CZ:'Chéquia',SK:'Eslováquia',HU:'Hungria',SI:'Eslovénia',HR:'Croácia',RO:'Roménia',BG:'Bulgária',GR:'Grécia',CY:'Chipre',MT:'Malta',EE:'Estónia',LV:'Letónia',LT:'Lituânia',RS:'Sérvia',EU:'Vários países','?':'País por confirmar'};
 const LING={de:'alemão',fr:'francês',nl:'neerlandês',it:'italiano',da:'dinamarquês',sv:'sueco',no:'norueguês',fi:'finlandês',pl:'polaco',cs:'checo',hu:'húngaro',el:'grego',ro:'romeno',sk:'eslovaco',sl:'esloveno',hr:'croata',bg:'búlgaro',lt:'lituano',lv:'letão',et:'estónio',ca:'catalão',eu:'basco'};
 const CATEGORIA=document.documentElement.dataset.categoria||'quimica';
+let HORARIO='';
 let CONT=[],CHAVE='',VAGAS=[],HOJE='',NIVEL='boa',DIA=null,LIMITE=200,PAISSEL=new Set(Object.keys(PAISES));
 const $=id=>document.getElementById(id);
 const esc=s=>(s??'').toString().replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -435,7 +448,9 @@ function passaBase(v,ignorarData,nivel=NIVEL){
   if($('fSetor').value&&((v.flags||{}).setor||'Outros')!==$('fSetor').value)return false;
   if($('fReloc').checked&&(v.flags||{}).relocalizacao!=='sim')return false;
   if($('fNovas').checked&&v.estado!=='nova')return false;
-  if(CATEGORIA==='bar'&&$('fPart').checked&&!(v.flags||{}).horario)return false;
+  if(CATEGORIA==='bar'&&HORARIO){const x=(v.flags||{}).horario;
+    if(HORARIO==='part'&&!(x==='part-time'||x==='ambos'||x==='part-time / extras'))return false;
+    if(HORARIO==='full'&&!(x==='full-time'||x==='ambos'))return false}
   const txt=norm($('fTexto').value);
   if(txt&&!norm(v.titulo+' '+v.empresa+' '+v.local).includes(txt))return false;
   if(ignorarData)return true;
@@ -481,7 +496,7 @@ function cromatograma(){
     <path class="area" d="${area}"/><path class="sinal" d="${linha}" vector-effect="non-scaling-stroke" pathLength="1000"/>${alvos}</svg>${nums}`;
   $('croma').style.setProperty('--comp',1000);
   const tot=cont.reduce((a,b)=>a+b,0);
-  $('cromaInfo').textContent=DIA!==null?`${cont[DIA]} ${cont[DIA]===1?'vaga':'vagas'} ${DIA===0?'hoje':DIA===1?'ontem':'há '+DIA+' dias'}`:(tot?(tel?`${tot} vagas · toca num pico`:`${tot} vagas em 30 dias · toca num pico para ver esse dia`):'vagas publicadas por dia')}
+  $('cromaInfo').textContent=DIA!==null?`${cont[DIA]} ${cont[DIA]===1?'vaga':'vagas'} ${DIA===0?'hoje':DIA===1?'ontem':'há '+DIA+' dias'}`:(tot?(tel?`${tot} ${tot===1?'vaga':'vagas'} · toca num pico`:`${tot} ${tot===1?'vaga':'vagas'} em 30 dias · toca num pico para ver esse dia`):'vagas publicadas por dia')}
 function escolherDia(d){if(d!==null&&!CONT[d]){const viz=[d-1,d+1,d-2,d+2].find(x=>CONT[x]);if(viz!==undefined)d=viz}
   DIA=(d===DIA)?null:d;LIMITE=200;render();if(DIA!==null&&innerWidth<=760)$('titLista').scrollIntoView({behavior:'smooth',block:'start'})}
 
@@ -493,7 +508,7 @@ function cartao(v,modo){
   if(v.nivel==='descartada')m.push(`<span class="m mau">Fora dos teus filtros: ${esc((f.motivos_descartada||[]).join(', '))}</span>`);
   if(!v.aberta)m.push(`<span class="m mau">Fechada${v.motivo_fechada?': '+esc(v.motivo_fechada):''}</span>`);
   if(f.metro)m.push(`<span class="m ok">Metro ${esc(f.metro)} · ~${f.metro_m<1000?f.metro_m+' m':(f.metro_m/1000).toFixed(1)+' km'}</span>`);
-  if(f.horario)m.push(`<span class="m">${esc(f.horario)}</span>`);
+  if(f.horario)m.push(`<span class="m">${esc({'part-time':'Part-time','full-time':'Full-time','ambos':'Full-time ou part-time'}[f.horario]||f.horario)}</span>`);
   if(f.relocalizacao==='sim')m.push('<span class="m ok">Ajuda à relocalização</span>');
   if(f.visto==='sim')m.push('<span class="m ok">Patrocina visto</span>');
   if(v.pais==='GB'&&f.visto!=='sim')m.push('<span class="m av">Visto UK não mencionado</span>');
@@ -536,8 +551,12 @@ function cartao(v,modo){
     <div class="anuncio"></div>
   </article>`}
 
+document.querySelectorAll('#segHorario button').forEach(b=>b.onclick=()=>{HORARIO=b.dataset.h;
+  document.querySelectorAll('#segHorario button').forEach(x=>x.setAttribute('aria-pressed',x===b));LIMITE=200;render()});
 function render(){
   cromatograma();
+  if(CATEGORIA==='bar'){const g=HORARIO,c=h=>{HORARIO=h;const n=juntar(VAGAS.filter(v=>passaBase(v,false))).length;return n};
+    $('hTodas').textContent=c('');$('hPart').textContent=c('part');$('hFull').textContent=c('full');HORARIO=g}
   const r=filtrar(),o=$('fOrdem').value;
   const contar=n=>juntar(VAGAS.filter(v=>passaBase(v,false,n))).length;
   $('cPerf').textContent=contar('perfeita');$('cBoa').textContent=contar('boa');$('cTodas').textContent=contar('todas');
@@ -562,7 +581,7 @@ function render(){
 
 const sincroTexto=(a,b)=>$(a).addEventListener('input',()=>{$(b).value=$(a).value;LIMITE=200;render()});
 sincroTexto('fTexto','fTextoTel');sincroTexto('fTextoTel','fTexto');
-['fPub','fOrdem','fReloc','fNovas','fSemData','fPhd','fSetor','fPart'].forEach(id=>$(id).addEventListener('change',()=>{if(id==='fPub')DIA=null;LIMITE=200;render()}));
+['fPub','fOrdem','fReloc','fNovas','fSemData','fPhd','fSetor'].forEach(id=>$(id).addEventListener('change',()=>{if(id==='fPub')DIA=null;LIMITE=200;render()}));
 
 /* ---------- porquê este encaixe */
 function porqueHTML(v){
