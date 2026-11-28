@@ -32,7 +32,8 @@ TITULOS = ["barman", "barmaid", "bartender", "bar tender", "empregado de bar", "
            "cocktails", "barback", "bar back", "bar"]
 EXCLUIR = ["cozinh", "cozinheiro", "copeiro", "copa", "limpeza", "rececao", "rececionista", "barista", "pastel",
            "padeiro", "motorista", "estafeta", "talho", "peixaria", "loja", "vendedor", "comercial", "operador",
-           "armazem", "seguranca", "porteiro", "dj", "estagio curricular"]
+           "armazem", "seguranca", "porteiro", "dj", "estagio curricular", "customer", "public relations",
+           "relacoes publicas", "promotor", "marketing", "recrutamento", "gestor de loja"]
 PERTO_M, LONGE_M = 1200, 3000          # morada/freguesia: <1,2 km perto; >3 km fica de fora
 UA_OSM = "CacaVagas/1.0 (pesquisa pessoal de emprego)"
 
