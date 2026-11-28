@@ -498,11 +498,13 @@ def pagina_buscar(emp, perfil, log, parar):
     chave = emp.get("termos", "termos_pesquisa_empresas")
     lista = termos(perfil, chave) if "{termo}" in modelo else [""]
     achados = {}
+    ultima_pagina = None
     for termo in lista:
         if parar.is_set():
             return []
         url = modelo.replace("{termo}", quote_plus(termo))
         r = GET(url)
+        ultima_pagina = r
         if r.status_code != 200:
             raise ErroFonte(f"a página respondeu {r.status_code}")
         soup = BeautifulSoup(r.text, "html.parser")
@@ -525,6 +527,14 @@ def pagina_buscar(emp, perfil, log, parar):
             bloco = a.find_parent(["li", "article", "tr"]) or a.find_parent("div")
             contexto = bloco.get_text(" | ", strip=True)[:400] if bloco else ""
             achados[href] = (titulo, contexto)
+    if not achados and ultima_pagina is not None:
+        # diagnóstico: o que há na página quando não se encontra nenhuma vaga
+        sp = BeautifulSoup(ultima_pagina.text, "html.parser")
+        tit = sp.title.get_text(strip=True) if sp.title else ""
+        exemplos = [f"{a.get_text(' ', strip=True)[:50]} -> {a['href'][:90]}" for a in sp.find_all("a", href=True)
+                    if len(a.get_text(strip=True)) > 12][:25]
+        log(f"   {emp['nome']}: 0 vagas; página '{tit[:80]}' ({len(ultima_pagina.text)} bytes, "
+            f"estado {ultima_pagina.status_code}). Links: " + " | ".join(exemplos))
     vagas = []
     for href, (titulo, contexto) in list(achados.items())[:80]:
         if parar.is_set():

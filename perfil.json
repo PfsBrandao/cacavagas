@@ -363,7 +363,7 @@
   "impurities",
   "natural products"
  ],
- "anos_max": 5,
+ "anos_max": 10,
  "pontuacao_minima_perfeita": 55,
  "aceitar_gmp": false,
  "permitir_titulo": [
@@ -378,5 +378,6 @@
   "chemist",
   "QC analyst"
  ],
- "max_por_termo_workday": 20
+ "max_por_termo_workday": 20,
+ "aceitar_industria": false
 }

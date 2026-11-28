@@ -611,6 +611,36 @@ def exige_gmp(texto):
     return pior
 
 
+# ---- experiência na indústria exigida
+RE_INDUSTRIA = re.compile(
+    r"(industry|industrial|in (a|an) (pharmaceutical|chemical|biotech|commercial|contract|cro|cdmo|manufacturing|gmp|qc|"
+    r"regulated|production|quality control) (company|environment|setting|laboratory|lab|organi[sz]ation|facility)|"
+    r"pharmaceutical (company|environment|setting|sector|qc|laboratory|lab)|commercial (lab|laboratory|setting|environment)|"
+    r"contract (research|testing|laboratory|manufacturing)|\bcro\b|\bcdmo\b|manufacturing environment|"
+    r"industria|industrie|sector privado|setor privado|empresa farmaceutica|laboratorio farmaceutico)")
+RE_EXPERIENCIA = re.compile(r"(experience|experienced|experiencia|background|track record|worked|working in|"
+                            r"erfahrung|ervaring|years|anos|anos de)")
+RE_ACADEMIA_OK = re.compile(r"(academ|universit|or (relevant )?research|research or industr|industry or academ|"
+                            r"industrial or academic|academic or industrial|or equivalent|ou academ|o academ)")
+
+
+def exige_industria(texto):
+    """'obrigatório' se exige experiência na indústria; 'preferencial' se é vantagem; None se não pede"""
+    t = norm(texto)
+    pior = None
+    for m in RE_INDUSTRIA.finditer(t):
+        ini = max(t.rfind(".", 0, m.start()), t.rfind("\n", 0, m.start()), m.start() - 220)
+        fins = [x for x in (t.find(".", m.end()), t.find("\n", m.end())) if x != -1]
+        frase = t[max(0, ini):min(fins + [m.end() + 220])]
+        if not RE_EXPERIENCIA.search(frase) or RE_ACADEMIA_OK.search(frase):
+            continue  # fala da indústria mas não como requisito, ou aceita experiência académica
+        if PALAVRAS_SUAVES.search(frase):
+            pior = pior or "preferencial"
+            continue
+        return "obrigatório"
+    return pior
+
+
 # ---- anos de experiência pedidos
 RE_ANOS = re.compile(
     r"(?:minimum (?:of )?|at least |min\.? |minimo (?:de )?|al menos |pelo menos )?(\d{1,2})\s*\+?\s*"
@@ -645,6 +675,7 @@ def classificar(vaga, perfil):
     f["visto"] = visto_uk(desc) if (desc and pais == "GB") else None
     f["gmp"] = exige_gmp(desc) if desc else None
     f["anos"] = anos_pedidos(desc) if desc else None
+    f["industria"] = exige_industria(desc) if desc else None
     comp = competencias(desc + " " + vaga.get("titulo", ""), perfil.get("competencias_cv", []))
     f["competencias"] = comp
     partes = list(vaga.pop("_encaixe", []) or [("Ponto de partida", 50)])
@@ -656,6 +687,8 @@ def classificar(vaga, perfil):
         partes.append((f"Pede {f['anos']}+ anos de experiência", -15))
     if f["gmp"] == "preferencial":
         partes.append(("Experiência GMP é vantagem", -5))
+    if f["industria"] == "preferencial":
+        partes.append(("Experiência na indústria é vantagem", -5))
     total = sum(p for _, p in partes)
     if total > 100:
         partes.append(("Encaixe máximo é 100", 100 - total))
@@ -670,6 +703,8 @@ def classificar(vaga, perfil):
         motivos.append("exige outra língua")
     if f["gmp"] == "obrigatório" and not perfil.get("aceitar_gmp", False):
         motivos.append("exige experiência GMP")
+    if f["industria"] == "obrigatório" and pais != "PT" and not perfil.get("aceitar_industria", False):
+        motivos.append("exige experiência na indústria")
     if pais not in ("PT",) and f["relocalizacao"] == "nao":
         motivos.append("sem relocalização")
     if pais == "GB" and f["visto"] == "nao":

@@ -487,6 +487,8 @@ function cartao(v,modo){
   if(f.phd==='preferencial')m.push('<span class="m">PhD é vantagem</span>');
   if(f.anos)m.push(`<span class="m ${f.anos>=5?'av':''}">Pede ${f.anos}+ anos de experiência</span>`);
   if(f.gmp==='preferencial')m.push('<span class="m av">GMP é vantagem</span>');
+  if(f.industria==='preferencial')m.push('<span class="m av">Indústria é vantagem</span>');
+  if(f.industria==='obrigatório'&&v.nivel!=='descartada')m.push('<span class="m av">Exige experiência na indústria</span>');
   Object.entries(f.linguas||{}).filter(([,x])=>x==='preferencial').forEach(([l])=>m.push(`<span class="m av">${LING[l]||l} é vantagem</span>`));
   if(!f.verificado)m.push('<span class="m">Anúncio não lido: confirma os requisitos</span>');
   if(f.setor)m.push(`<span class="m">${esc(f.setor)}</span>`);
