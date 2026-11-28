@@ -2,268 +2,528 @@
 <html lang="pt">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#12262B">
 <title>CaçaVagas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f5f6f4;--ink:#1d2321;--muted:#66706b;--line:#e2e5e1;--acc:#0f6b5c;--acc2:#e7f3f0;
---warn:#a0620a;--warnbg:#fff4e0;--bad:#a8322d;--badbg:#fdecea;--ok:#1d7a3a;--okbg:#e6f4ea;--new:#2b59c3;--newbg:#e8eefc}
+:root{
+  --fundo:#EEF1EE; --papel:#FFFFFF; --tinta:#12262B; --cinza:#5D6D6F; --linha:#D6DDD9;
+  --uv:#4B36C9; --uv-claro:#ECE9FB; --verde:#1D7349; --verde-claro:#E3F2EA;
+  --ambar:#A9650B; --ambar-claro:#FBF0DE; --vermelho:#AD2A22; --vermelho-claro:#FBE7E5;
+  --raio:14px; --barra-baixo:0px;
+  font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-variant-numeric:tabular-nums;
+}
 *{box-sizing:border-box}
-body{margin:0;font:14.5px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:#123c35;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-header h1{font-size:18px;margin:0;font-weight:650}
-header .info{font-size:12px;opacity:.8;flex:1;text-align:right}
-nav{display:flex;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto;padding:0 8px}
-nav a{padding:11px 12px;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
-nav a.ativo{color:var(--acc);border-color:var(--acc);font-weight:600}
-nav a .n{background:var(--line);border-radius:9px;padding:0 6px;font-size:11.5px;margin-left:3px}
-main{padding:14px;max-width:1100px;margin:0 auto}
-button,select,input{font:inherit}
-button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:7px;padding:5px 10px;cursor:pointer}
-button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
-button.on{background:var(--acc2);border-color:var(--acc);color:var(--acc)}
-.filtros{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
-.filtros label{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:13px}
-.filtros select,.filtros input[type=text],.filtros input[type=date]{border:1px solid var(--line);border-radius:6px;padding:5px 7px;background:#fff;color:var(--ink);max-width:100%}
-#fTexto{width:200px}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.seg button{border:0;border-radius:0;border-right:1px solid var(--line);padding:5px 10px}
-.seg button:last-child{border-right:0}
-.seg button.on{background:var(--acc);color:#fff}
-.resumo{display:flex;align-items:center;gap:8px;margin:2px 0 8px;color:var(--muted);font-size:13px;flex-wrap:wrap}
-.dia{font-size:12px;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:16px 0 6px}
-.vaga{background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:8px}
-.vaga.nova{border-left:4px solid var(--new)}
-.vaga.perfeita{box-shadow:inset 0 0 0 1px #e9c46a}
-.vaga h3{margin:0;font-size:15.5px;font-weight:620}
-.vaga h3 a{color:var(--ink);text-decoration:none}.vaga h3 a:hover{color:var(--acc);text-decoration:underline}
-.meta{color:var(--muted);font-size:13px}.meta b{color:var(--ink);font-weight:560}
-.etq{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
-.t{font-size:11.5px;padding:1px 7px;border-radius:9px;background:#eef0ee;color:#4a534f;white-space:nowrap;text-decoration:none}
-.t.new{background:var(--newbg);color:var(--new);font-weight:650}.t.ok{background:var(--okbg);color:var(--ok)}
-.t.w{background:var(--warnbg);color:var(--warn)}.t.b{background:var(--badbg);color:var(--bad)}
-.t.star{background:#fdf3d4;color:#8a6200;font-weight:650}
-.acoes{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px;align-items:center}
-.acoes button{font-size:12.5px;padding:4px 9px}
-.acoes .sp{flex:1}
-.pont{font-size:12px;color:var(--muted)}.pont b{color:var(--acc);font-size:14px}
-.det{display:none;border-top:1px solid var(--line);margin-top:8px;padding-top:8px;white-space:pre-wrap;font-size:13px;max-height:420px;overflow:auto;color:#333}
-.det.aberto{display:block}
-.nota{width:100%;border:1px solid var(--line);border-radius:6px;padding:5px 7px;margin-top:6px;font-size:13px}
-.vazio{text-align:center;color:var(--muted);padding:40px 12px;background:#fff;border:1px dashed var(--line);border-radius:10px}
-.paisdd{position:relative}
-.paisdd .menu{display:none;position:absolute;z-index:5;top:110%;left:0;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;width:300px;max-height:320px;overflow:auto;box-shadow:0 6px 20px rgba(0,0,0,.12)}
-.paisdd.aberto .menu{display:block}
-.paisdd .menu label{display:inline-flex;width:48%;color:var(--ink);font-size:13px}
-#login{max-width:420px;margin:60px auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px}
-#login input{width:100%;border:1px solid var(--line);border-radius:7px;padding:8px;margin:10px 0}
-.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#123c35;color:#fff;padding:9px 15px;border-radius:8px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%}
-.toast.v{opacity:1}
-#maisF{display:none}
-.lsites{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:7px}
-.lsites a{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 11px;color:var(--ink);text-decoration:none;font-size:13.5px}
-@media (max-width:640px){#fTexto{width:100%}.filtros{gap:8px}#maisF{display:inline-block}.extraF{display:none!important}.filtros.aberto .extraF{display:flex!important}}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fundo);color:var(--tinta);font-size:15px;line-height:1.45}
+a{color:inherit}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2.5px solid var(--uv);outline-offset:2px;border-radius:6px}
+.oculto{display:none!important}
+
+/* ---------- topo */
+.topo{background:var(--tinta);color:#fff;padding:18px 20px 0;padding-top:max(18px,env(safe-area-inset-top))}
+.topo-linha{display:flex;align-items:baseline;gap:12px;max-width:1180px;margin:0 auto}
+.marca{font-size:26px;font-weight:700;letter-spacing:-.02em;margin:0}
+.estado-pesquisa{font-size:13px;color:#A9C0C2;margin-left:auto;text-align:right;line-height:1.35}
+.estado-pesquisa b{color:#fff;font-weight:600}
+
+/* ---------- cromatograma (o elemento-assinatura) */
+.croma{max-width:1180px;margin:10px auto 0;position:relative}
+.croma svg{display:block;width:100%;height:118px;overflow:visible}
+.croma .sinal{fill:none;stroke:#9C8CFF;stroke-width:1.8;stroke-linejoin:round}
+.croma .area{fill:url(#gradPico)}
+.croma .base{stroke:#3B5559;stroke-width:1;vector-effect:non-scaling-stroke}
+.croma .alvo{fill:transparent;cursor:pointer}
+.croma .alvo:hover{fill:rgba(156,140,255,.12)}
+.croma .escolhido{fill:rgba(156,140,255,.24)}
+.croma .pico-num{position:absolute;transform:translateX(-50%);font-size:11.5px;font-weight:600;color:#fff;pointer-events:none}
+.croma-legenda{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#A9C0C2;max-width:1180px;margin:3px auto 0;padding-bottom:12px}
+#cromaInfo{text-align:center;color:#D9D2FF}
+@media (prefers-reduced-motion:no-preference){
+  .croma.anima .sinal{stroke-dasharray:var(--comp);stroke-dashoffset:var(--comp);animation:eluir 1.6s ease-out .15s forwards}
+  .croma.anima .area{opacity:0;animation:surgir .6s ease-out 1.3s forwards}
+  @keyframes eluir{to{stroke-dashoffset:0}}
+  @keyframes surgir{to{opacity:1}}
+}
+
+/* ---------- separadores (no computador ficam em cima) */
+.separadores{background:var(--papel);border-bottom:1px solid var(--linha);position:sticky;top:0;z-index:20}
+.separadores nav{display:flex;gap:6px;max-width:1180px;margin:0 auto;padding:0 14px}
+.separadores a{display:flex;align-items:center;gap:7px;padding:13px 10px;text-decoration:none;color:var(--cinza);border-bottom:2.5px solid transparent;font-weight:500;cursor:pointer;user-select:none}
+.separadores a[aria-current=page]{color:var(--tinta);border-color:var(--uv)}
+.separadores .ico{width:20px;height:20px}
+.num{font-size:12px;background:var(--fundo);border-radius:20px;padding:0 7px;color:var(--cinza)}
+.num:empty{display:none}
+
+/* ---------- estrutura */
+.corpo{max-width:1180px;margin:0 auto;padding:18px 20px 40px;display:grid;grid-template-columns:250px 1fr;gap:28px;align-items:start}
+.painel-filtros{position:sticky;top:64px}
+.grupo{margin-bottom:18px}
+.grupo h3{font-size:13.5px;font-weight:600;color:var(--cinza);margin:0 0 7px}
+.campo{width:100%;border:1px solid var(--linha);background:var(--papel);border-radius:10px;padding:9px 11px;font-size:15px}
+.nivel{display:grid;gap:4px}
+.nivel button{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;border:1px solid transparent;background:none;border-radius:10px;padding:9px 11px;cursor:pointer;font-weight:500}
+.nivel button[aria-pressed=true]{background:var(--papel);border-color:var(--linha)}
+.nivel button small{color:var(--cinza);font-weight:400}
+.interruptor{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;cursor:pointer;font-size:14.5px}
+.interruptor input{appearance:none;-webkit-appearance:none;width:38px;height:22px;border-radius:22px;background:var(--linha);position:relative;cursor:pointer;flex:none;margin:0;transition:background .15s}
+.interruptor input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+.interruptor input:checked{background:var(--uv)}
+.interruptor input:checked::after{transform:translateX(16px)}
+.paises{display:flex;flex-wrap:wrap;gap:5px;max-height:200px;overflow:auto}
+.paises label{font-size:13px;border:1px solid var(--linha);border-radius:20px;padding:4px 10px;cursor:pointer;background:var(--papel);user-select:none}
+.paises input{position:absolute;opacity:0;pointer-events:none}
+.paises label:has(input:checked){background:var(--tinta);color:#fff;border-color:var(--tinta)}
+.paises label:has(input:focus-visible){outline:2.5px solid var(--uv)}
+.paises-acoes{display:flex;gap:14px;font-size:13px;margin-top:8px}
+.ligacao{background:none;border:0;padding:0;color:var(--uv);cursor:pointer;text-decoration:underline;font-size:13.5px}
+
+/* ---------- lista */
+.cabeca-lista{display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+.cabeca-lista h2{font-size:22px;letter-spacing:-.01em;margin:0;font-weight:650}
+.cabeca-lista .ord{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--cinza)}
+.cabeca-lista select{border:1px solid var(--linha);border-radius:9px;background:var(--papel);padding:6px 8px;font-size:14px}
+.dia{display:flex;align-items:baseline;gap:8px;margin:22px 0 8px;font-weight:650;font-size:15px}
+.dia span{font-weight:400;color:var(--cinza);font-size:13px}
+
+.vaga{background:var(--papel);border:1px solid var(--linha);border-radius:var(--raio);padding:15px 16px 12px 20px;margin-bottom:9px;position:relative;overflow:hidden}
+.vaga::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--linha)}
+.vaga.perfeita::before{background:var(--uv)}
+.vaga.boa::before{background:#8FB9A6}
+.vaga.phd::before{background:#9AA7AA}
+.vaga.descartada::before{background:var(--vermelho)}
+.vaga-topo{display:flex;gap:10px;align-items:flex-start}
+.vaga h3{margin:0;font-size:17px;line-height:1.3;font-weight:620;letter-spacing:-.005em;flex:1}
+.vaga h3 a{text-decoration:none}
+.vaga h3 a:hover{text-decoration:underline;text-decoration-thickness:1.5px}
+.nova-ponto{width:9px;height:9px;border-radius:50%;background:var(--uv);flex:none;margin-top:8px}
+.encaixe{flex:none;text-align:center;min-width:46px}
+.encaixe b{display:block;font-size:20px;line-height:1;font-weight:700}
+.encaixe small{font-size:11px;color:var(--cinza)}
+.empresa{font-weight:600;margin-top:3px}
+.onde{color:var(--cinza);font-size:14px;display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:2px}
+.onde svg{width:13px;height:13px;vertical-align:-1px;margin-right:4px}
+.cv{font-size:13.5px;color:var(--cinza);margin-top:6px}
+.cv b{color:var(--tinta);font-weight:500}
+.marcas{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.m{font-size:12.5px;border-radius:7px;padding:2px 8px;background:var(--fundo);color:#3E5052;text-decoration:none}
+.m.uv{background:var(--uv-claro);color:var(--uv);font-weight:600}
+.m.ok{background:var(--verde-claro);color:var(--verde)}
+.m.av{background:var(--ambar-claro);color:var(--ambar)}
+.m.mau{background:var(--vermelho-claro);color:var(--vermelho)}
+.acoes{display:flex;gap:6px;margin-top:11px;border-top:1px solid var(--fundo);padding-top:10px;flex-wrap:wrap}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--linha);background:var(--papel);border-radius:10px;padding:7px 11px;cursor:pointer;font-size:14px;font-weight:500;min-height:38px}
+.btn svg{width:17px;height:17px;flex:none}
+.btn:hover{border-color:#B5C0BB}
+.btn.ativo{background:var(--tinta);border-color:var(--tinta);color:#fff}
+.btn.principal{background:var(--uv);border-color:var(--uv);color:#fff}
+.btn.so-icone{padding:7px 9px}
+.acoes .esp{flex:1}
+.anuncio{display:none;margin-top:10px;padding:12px 14px;background:var(--fundo);border-radius:10px;font-size:14px;white-space:pre-wrap;max-height:55vh;overflow:auto;line-height:1.55}
+.anuncio.aberto{display:block}
+.nota{width:100%;margin-top:9px;border:1px solid var(--linha);border-radius:10px;padding:8px 10px;font-size:14px;background:var(--fundo)}
+.vazio{padding:46px 20px;text-align:center;color:var(--cinza);border:1.5px dashed var(--linha);border-radius:var(--raio)}
+.vazio b{color:var(--tinta)}
+.mais{display:flex;margin:14px auto}
+
+/* ---------- mais sites */
+.sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.sites a{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--papel);border:1px solid var(--linha);border-radius:12px;padding:11px 13px;text-decoration:none;font-size:14.5px;min-height:46px}
+.sites a:hover{border-color:var(--uv)}
+.sites svg{width:15px;height:15px;color:var(--cinza);flex:none}
+.pagina-larga{grid-column:1/-1}
+.texto-ajuda{color:var(--cinza);max-width:62ch;margin:4px 0 14px}
+
+/* ---------- entrada */
+.entrada{max-width:420px;margin:12vh auto;padding:28px;background:var(--papel);border-radius:18px;border:1px solid var(--linha)}
+.entrada h1{margin:0 0 6px;font-size:26px}
+.entrada p{color:var(--cinza);margin:0 0 16px}
+
+/* ---------- aviso flutuante */
+.aviso{position:fixed;left:50%;bottom:calc(22px + var(--barra-baixo) + env(safe-area-inset-bottom));transform:translate(-50%,12px);background:var(--tinta);color:#fff;padding:11px 16px;border-radius:12px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:60;max-width:calc(100% - 32px);font-size:14.5px}
+.aviso.v{opacity:1;transform:translate(-50%,0)}
+
+.so-tel,.so-tel-bloco{display:none}
+.vela{position:fixed;inset:0;background:rgba(18,38,43,.38);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+.vela.v{opacity:1;pointer-events:auto}
+
+/* ================= TELEMÓVEL ================= */
+@media (max-width:760px){
+  :root{--barra-baixo:62px}
+  body{font-size:15.5px}
+  .topo{padding:14px 16px 0;padding-top:max(14px,env(safe-area-inset-top))}
+  .marca{font-size:22px}
+  .estado-pesquisa{font-size:12px}
+  .croma svg{height:86px}
+  .croma-legenda{padding-bottom:10px;font-size:11.5px}
+  .so-tel{display:flex}
+  .so-tel-bloco{display:block}
+  .separadores{position:fixed;top:auto;bottom:0;left:0;right:0;border-top:1px solid var(--linha);border-bottom:0;padding-bottom:env(safe-area-inset-bottom);z-index:30}
+  .separadores nav{padding:0;gap:0}
+  .separadores a{flex:1;flex-direction:column;gap:2px;padding:8px 2px 7px;font-size:11.5px;border-bottom:0;border-top:2.5px solid transparent;position:relative}
+  .separadores a[aria-current=page]{border-top-color:var(--uv);color:var(--uv)}
+  .separadores .ico{width:23px;height:23px}
+  .separadores .num{position:absolute;top:3px;left:calc(50% + 7px);font-size:10.5px;padding:0 5px;background:var(--uv);color:#fff}
+  .corpo{display:block;padding:10px 12px calc(var(--barra-baixo) + 28px + env(safe-area-inset-bottom))}
+  .barra-pesquisa{position:sticky;top:0;z-index:15;background:var(--fundo);padding:8px 0;gap:8px;margin:0 -12px;padding-left:12px;padding-right:12px}
+  .barra-pesquisa .campo{flex:1;min-width:0}
+  .barra-pesquisa .btn{flex:none;min-height:42px}
+  .painel-filtros{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:50;background:var(--papel);border-radius:20px 20px 0 0;padding:8px 18px calc(18px + env(safe-area-inset-bottom));max-height:86vh;overflow:auto;transform:translateY(105%);transition:transform .25s ease;visibility:hidden}
+  .painel-filtros.v{transform:translateY(0);visibility:visible}
+  .painel-filtros .pega{width:42px;height:5px;border-radius:5px;background:var(--linha);margin:4px auto 14px}
+  .grupo-pesquisa{display:none}
+  .nivel{grid-template-columns:repeat(3,1fr)}
+  .nivel button{flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:8px 9px;font-size:14px;border-color:var(--linha)}
+  .nivel button[aria-pressed=true]{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+  .nivel button[aria-pressed=true] small{color:#C9D6D7}
+  .cabeca-lista h2{font-size:19px}
+  .cabeca-lista .ord{margin-left:0;width:100%}
+  .cabeca-lista .ord select{flex:1}
+  .vaga{padding:14px 14px 10px 18px;border-radius:16px}
+  .vaga h3{font-size:16.5px}
+  .acoes{flex-wrap:nowrap;gap:5px}
+  .acoes .btn{min-height:42px;padding:7px 9px;font-size:13.5px}
+  .acoes .esp{display:none}
+  .acoes .so-icone{margin-left:auto}
+  .acoes .so-icone+.so-icone{margin-left:0}
+  .acoes .txt-longo,.acoes .txt-guardar{display:none}
+  .sites{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
-<header><h1>CaçaVagas</h1><div class="info" id="info"></div></header>
-<div id="login" style="display:none">
-  <h2 style="margin:0 0 6px;font-size:17px">Entrar</h2>
-  <p class="meta">Cola a chave de acesso (está no email/instruções). Fica guardada neste aparelho.</p>
-  <input id="chaveIn" type="password" placeholder="chave">
-  <button class="pri" onclick="entrar()">Entrar</button>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-lista" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 20h18M4 20c1.6-1 2.2-9 3.4-9s1.6 7 2.6 7 1.7-14 3.2-14 1.8 12 3 12 1.4-4 2.4-4 1.2 6 2.4 8"/></symbol>
+  <symbol id="i-estrela" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></symbol>
+  <symbol id="i-estrela-cheia" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></symbol>
+  <symbol id="i-enviado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></symbol>
+  <symbol id="i-globo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></symbol>
+  <symbol id="i-fechar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-texto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5h14M5 10h14M5 15h9M5 20h6"/></symbol>
+  <symbol id="i-sair" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></symbol>
+  <symbol id="i-filtro" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+  <symbol id="i-pino" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.3"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+</svg>
+
+<section class="entrada oculto" id="entrada">
+  <h1>CaçaVagas</h1>
+  <p>Escreve a chave de acesso. Fica guardada neste aparelho.</p>
+  <input class="campo" id="chaveIn" type="password" autocomplete="current-password" placeholder="Chave de acesso">
+  <button class="btn principal" style="margin-top:12px;width:100%;justify-content:center" onclick="entrar()">Entrar</button>
+</section>
+
+<div id="app" class="oculto">
+<header class="topo">
+  <div class="topo-linha">
+    <h1 class="marca">CaçaVagas</h1>
+    <div class="estado-pesquisa" id="estadoPesquisa"></div>
+  </div>
+  <div class="croma anima" id="croma" aria-label="Vagas publicadas por dia nos últimos 30 dias"></div>
+  <div class="croma-legenda"><span>há 30 dias</span><span id="cromaInfo"></span><span>hoje</span></div>
+</header>
+
+<div class="separadores">
+  <nav aria-label="Secções">
+    <a data-p="vagas" aria-current="page" tabindex="0"><svg class="ico"><use href="#i-lista"/></svg>Vagas <span class="num" id="nVagas"></span></a>
+    <a data-p="guardadas" tabindex="0"><svg class="ico"><use href="#i-estrela"/></svg>Guardadas <span class="num" id="nGuard"></span></a>
+    <a data-p="candidaturas" tabindex="0"><svg class="ico"><use href="#i-enviado"/></svg>Candidaturas <span class="num" id="nCand"></span></a>
+    <a data-p="sites" tabindex="0"><svg class="ico"><use href="#i-globo"/></svg>Mais sites</a>
+  </nav>
 </div>
-<div id="app" style="display:none">
-<nav id="nav">
-  <a data-p="vagas" class="ativo">Vagas <span class="n" id="nVagas">0</span></a>
-  <a data-p="guardadas">Guardadas <span class="n" id="nGuard">0</span></a>
-  <a data-p="candidaturas">Candidaturas <span class="n" id="nCand">0</span></a>
-  <a data-p="sites">Mais sites</a>
-</nav>
-<main>
-  <section id="p-vagas">
-    <div class="filtros" id="filtros">
-      <div class="seg" id="segNivel">
-        <button data-n="perfeita">⭐ Perfeitas</button><button data-n="boa" class="on">Perfeitas + boas</button><button data-n="todas">Todas</button>
+
+<main class="corpo">
+  <aside class="painel-filtros" id="filtros" aria-label="Filtros">
+    <div class="pega so-tel-bloco"></div>
+    <div class="grupo grupo-pesquisa"><input class="campo" id="fTexto" type="search" placeholder="Procurar cargo, empresa, cidade"></div>
+    <div class="grupo">
+      <h3>Que vagas mostrar</h3>
+      <div class="nivel" id="nivel">
+        <button data-n="perfeita" aria-pressed="false">Perfeitas <small id="cPerf"></small></button>
+        <button data-n="boa" aria-pressed="true">Perfeitas e boas <small id="cBoa"></small></button>
+        <button data-n="todas" aria-pressed="false">Todas <small id="cTodas"></small></button>
       </div>
-      <input type="text" id="fTexto" placeholder="Procurar…">
-      <button id="maisF" onclick="document.getElementById('filtros').classList.toggle('aberto')">Mais filtros ▾</button>
-      <label class="extraF">Publicada
-        <select id="fPub"><option value="0">em qualquer data</option><option value="1">últimas 24 h</option><option value="3">últimos 3 dias</option>
-          <option value="7">últimos 7 dias</option><option value="14">últimos 14 dias</option><option value="30" selected>últimos 30 dias</option>
-          <option value="60">últimos 60 dias</option><option value="d">desde…</option></select></label>
-      <input type="date" id="fDesde" class="extraF" style="display:none">
-      <label class="extraF">Ordenar
-        <select id="fOrdem"><option value="pub">Data de publicação</option><option value="pont">Melhor encaixe</option><option value="visto">Quando apareceu</option></select></label>
-      <div class="paisdd extraF" id="paisDD"><button onclick="document.getElementById('paisDD').classList.toggle('aberto')">Países: <span id="paisTxt">todos</span> ▾</button><div class="menu" id="paisMenu"></div></div>
-      <label class="extraF"><input type="checkbox" id="fPhd"> mostrar vagas que pedem PhD</label>
-      <label class="extraF">Setor <select id="fSetor"><option value="">todos</option></select></label>
-      <label class="extraF"><input type="checkbox" id="fReloc"> só com relocalização</label>
-      <label class="extraF"><input type="checkbox" id="fNovas"> só novas</label>
-      <label class="extraF"><input type="checkbox" id="fSemData" checked> incluir sem data</label>
     </div>
-    <div class="resumo"><span id="contagem"></span><span style="flex:1"></span><button onclick="marcarVistas()">Marcar todas como vistas</button></div>
+    <div class="grupo">
+      <h3>Publicadas</h3>
+      <select class="campo" id="fPub">
+        <option value="1">nas últimas 24 horas</option><option value="3">nos últimos 3 dias</option>
+        <option value="7">nos últimos 7 dias</option><option value="14">nos últimos 14 dias</option>
+        <option value="30" selected>nos últimos 30 dias</option><option value="60">nos últimos 60 dias</option>
+        <option value="0">em qualquer data</option>
+      </select>
+    </div>
+    <div class="grupo">
+      <label class="interruptor">Só com ajuda à relocalização <input type="checkbox" id="fReloc"></label>
+      <label class="interruptor">Só as que ainda não vi <input type="checkbox" id="fNovas"></label>
+      <label class="interruptor">Incluir vagas sem data <input type="checkbox" id="fSemData" checked></label>
+      <label class="interruptor">Mostrar vagas que pedem PhD <input type="checkbox" id="fPhd"></label>
+    </div>
+    <div class="grupo">
+      <h3>Setor</h3>
+      <select class="campo" id="fSetor"><option value="">Todos os setores</option></select>
+    </div>
+    <div class="grupo">
+      <h3>Países</h3>
+      <div class="paises" id="paises"></div>
+      <div class="paises-acoes"><button class="ligacao" onclick="selP(1)">Todos</button><button class="ligacao" onclick="selP(['PT'])">Só Portugal</button><button class="ligacao" onclick="selP(0)">Nenhum</button></div>
+    </div>
+    <button class="btn principal so-tel-bloco" style="width:100%;min-height:46px" onclick="folha(false)">Ver <span id="nFolha">0</span> vagas</button>
+  </aside>
+
+  <section id="p-vagas">
+    <div class="barra-pesquisa so-tel">
+      <input class="campo" id="fTextoTel" type="search" placeholder="Procurar cargo, empresa, cidade">
+      <button class="btn" onclick="folha(true)"><svg><use href="#i-filtro"/></svg>Filtros</button>
+    </div>
+    <div class="cabeca-lista">
+      <h2 id="titLista">Vagas abertas</h2>
+      <button class="ligacao oculto" id="limparDia" onclick="escolherDia(null)">Ver todos os dias</button>
+      <label class="ord">Ordenar por
+        <select id="fOrdem"><option value="pub">data de publicação</option><option value="pont">melhor encaixe</option><option value="visto">entrada no CaçaVagas</option></select>
+      </label>
+    </div>
     <div id="lista"></div>
   </section>
-  <section id="p-guardadas" style="display:none"><div id="listaGuard"></div></section>
-  <section id="p-candidaturas" style="display:none"><div id="listaCand"></div></section>
-  <section id="p-sites" style="display:none">
-    <div class="filtros"><span class="meta">Sites que não deixam pesquisa automática (abrem a pesquisa no browser). Termo:</span> <select id="termoSites"></select></div>
-    <div id="sitesPortais" class="lsites"></div>
-    <h3 style="font-size:14px;margin:16px 0 8px;color:var(--muted)">Empresas e instituições sem pesquisa automática (abre pesquisa Google das vagas)</h3>
-    <div id="sitesEmp" class="lsites"></div>
+
+  <section id="p-guardadas" class="oculto pagina-larga"><div class="cabeca-lista"><h2>Guardadas</h2></div><div id="listaGuard"></div></section>
+  <section id="p-candidaturas" class="oculto pagina-larga"><div class="cabeca-lista"><h2>Candidaturas</h2></div><div id="listaCand"></div></section>
+  <section id="p-sites" class="oculto pagina-larga">
+    <div class="cabeca-lista"><h2>Mais sites</h2></div>
+    <p class="texto-ajuda">Estes sites não permitem pesquisa automática. Cada ligação abre lá a pesquisa pelo termo que escolheres.</p>
+    <select class="campo" id="termoSites" style="max-width:340px;margin-bottom:14px"></select>
+    <div class="sites" id="sitesPortais"></div>
+    <h3 style="margin:24px 0 4px;font-size:17px">Empresas e instituições</h3>
+    <p class="texto-ajuda">Não têm portal que se possa ler sozinho. Cada ligação abre uma pesquisa das vagas delas.</p>
+    <div class="sites" id="sitesEmp"></div>
   </section>
 </main>
 </div>
-<div class="toast" id="toast"></div>
+<div class="vela" id="vela" onclick="folha(false)"></div>
+<div class="aviso" id="aviso" role="status"></div>
+
 <script>
 const SB='https://bqzinbtdophiyveftctd.supabase.co', SBK='sb_publishable_U1h4r5oKYummaZyHI29Jkw_nxH4ETK9';
-const PAISES={PT:'Portugal',ES:'Espanha',IE:'Irlanda',GB:'Reino Unido',FR:'França',DE:'Alemanha',NL:'Países Baixos',BE:'Bélgica',LU:'Luxemburgo',CH:'Suíça',AT:'Áustria',IT:'Itália',DK:'Dinamarca',SE:'Suécia',NO:'Noruega',FI:'Finlândia',IS:'Islândia',PL:'Polónia',CZ:'Chéquia',SK:'Eslováquia',HU:'Hungria',SI:'Eslovénia',HR:'Croácia',RO:'Roménia',BG:'Bulgária',GR:'Grécia',CY:'Chipre',MT:'Malta',EE:'Estónia',LV:'Letónia',LT:'Lituânia',RS:'Sérvia',EU:'Europa (vários)','?':'Desconhecido'};
+const PAISES={PT:'Portugal',ES:'Espanha',IE:'Irlanda',GB:'Reino Unido',FR:'França',DE:'Alemanha',NL:'Países Baixos',BE:'Bélgica',LU:'Luxemburgo',CH:'Suíça',AT:'Áustria',IT:'Itália',DK:'Dinamarca',SE:'Suécia',NO:'Noruega',FI:'Finlândia',IS:'Islândia',PL:'Polónia',CZ:'Chéquia',SK:'Eslováquia',HU:'Hungria',SI:'Eslovénia',HR:'Croácia',RO:'Roménia',BG:'Bulgária',GR:'Grécia',CY:'Chipre',MT:'Malta',EE:'Estónia',LV:'Letónia',LT:'Lituânia',RS:'Sérvia',EU:'Vários países','?':'País por confirmar'};
 const LING={de:'alemão',fr:'francês',nl:'neerlandês',it:'italiano',da:'dinamarquês',sv:'sueco',no:'norueguês',fi:'finlandês',pl:'polaco',cs:'checo',hu:'húngaro',el:'grego',ro:'romeno',sk:'eslovaco',sl:'esloveno',hr:'croata',bg:'búlgaro',lt:'lituano',lv:'letão',et:'estónio',ca:'catalão',eu:'basco'};
-let CHAVE='',VAGAS=[],HOJE='',NIVEL='boa',PAISSEL=new Set(Object.keys(PAISES));
+let CONT=[],CHAVE='',VAGAS=[],HOJE='',NIVEL='boa',DIA=null,LIMITE=200,PAISSEL=new Set(Object.keys(PAISES));
 const $=id=>document.getElementById(id);
 const esc=s=>(s??'').toString().replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
-function toast(t){const e=$('toast');e.textContent=t;e.classList.add('v');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('v'),3000)}
+const ico=n=>`<svg><use href="#i-${n}"/></svg>`;
+function avisar(t){const e=$('aviso');e.textContent=t;e.classList.add('v');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('v'),2800)}
 function guardarLocal(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
 function lerLocal(k){try{return localStorage.getItem(k)}catch(e){return null}}
 
 async function rpc(fn,args={}){
-  const r=await fetch(`${SB}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+SBK,'Content-Type':'application/json'},
-    body:JSON.stringify(Object.assign({p_chave:CHAVE},args))});
-  if(!r.ok){const t=await r.text();if(t.includes('chave'))sair();throw new Error(t)}
-  const t=await r.text();return t?JSON.parse(t):null}
+  const r=await fetch(`${SB}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+SBK,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({p_chave:CHAVE},args))});
+  const t=await r.text();
+  if(!r.ok){if(t.includes('chave'))sair();throw new Error(t)}
+  return t?JSON.parse(t):null}
 
-// ---------------- entrada (chave no link: ...#k=CHAVE)
+/* ---------- entrada: a chave pode vir no link (…#k=CHAVE) */
 function iniciar(){
   const m=location.hash.match(/k=([^&]+)/);
   if(m){CHAVE=decodeURIComponent(m[1]);guardarLocal('cv_chave',CHAVE);history.replaceState(null,'',location.pathname)}
   else CHAVE=lerLocal('cv_chave')||'';
-  if(!CHAVE){$('login').style.display='block';return}
-  $('app').style.display='block';carregar()}
-function entrar(){CHAVE=$('chaveIn').value.trim();if(!CHAVE)return;guardarLocal('cv_chave',CHAVE);$('login').style.display='none';$('app').style.display='block';carregar()}
-function sair(){guardarLocal('cv_chave',null);CHAVE='';$('app').style.display='none';$('login').style.display='block';toast('Chave inválida')}
+  if(!CHAVE){$('entrada').classList.remove('oculto');return}
+  $('app').classList.remove('oculto');carregar()}
+function entrar(){CHAVE=$('chaveIn').value.trim();if(!CHAVE)return;guardarLocal('cv_chave',CHAVE);$('entrada').classList.add('oculto');$('app').classList.remove('oculto');carregar()}
+function sair(){guardarLocal('cv_chave',null);CHAVE='';$('app').classList.add('oculto');$('entrada').classList.remove('oculto');avisar('A chave não é válida. Escreve-a de novo.')}
 
 async function carregar(){
-  try{const d=await rpc('pagina_listar');VAGAS=d.vagas||[];HOJE=d.hoje;
-    try{const u=JSON.parse(d.ultima||'null');if(u)$('info').textContent=`Última pesquisa: ${u.quando.slice(8,10)}/${u.quando.slice(5,7)} ${u.quando.slice(11,16)} · ${u.novas} novas`}catch(e){}
-    const setores=[...new Set(VAGAS.map(v=>(v.flags||{}).setor||'Outros / desconhecido'))].sort();
-    const fs=$('fSetor'),at=fs.value;fs.innerHTML='<option value="">todos</option>'+setores.map(s=>`<option>${esc(s)}</option>`).join('');fs.value=at;
-    montarPaises();render()}catch(e){if(CHAVE)toast('Erro a carregar: '+e.message.slice(0,80))}}
+  try{
+    const d=await rpc('pagina_listar');VAGAS=d.vagas||[];HOJE=d.hoje;
+    try{const u=JSON.parse(d.ultima||'null');if(u){const h=u.quando;$('estadoPesquisa').innerHTML=`Última pesquisa <b>${h.slice(8,10)}/${h.slice(5,7)} às ${h.slice(11,16)}</b><br>${u.novas} ${u.novas===1?'vaga nova':'vagas novas'}`}}catch(e){}
+    const setores=[...new Set(VAGAS.map(v=>(v.flags||{}).setor||'Outros'))].sort();
+    const fs=$('fSetor'),a=fs.value;fs.innerHTML='<option value="">Todos os setores</option>'+setores.map(s=>`<option>${esc(s)}</option>`).join('');fs.value=a;
+    montarPaises();render();setTimeout(()=>$('croma').classList.remove('anima'),2500)
+  }catch(e){if(CHAVE)avisar('Não foi possível carregar as vagas. Verifica a ligação à internet.')}}
 
-// ---------------- navegação
-document.querySelectorAll('#nav a').forEach(a=>a.onclick=()=>{
-  document.querySelectorAll('#nav a').forEach(x=>x.classList.toggle('ativo',x===a));
-  ['vagas','guardadas','candidaturas','sites'].forEach(p=>$('p-'+p).style.display=p===a.dataset.p?'block':'none')});
-document.querySelectorAll('#segNivel button').forEach(b=>b.onclick=()=>{NIVEL=b.dataset.n;document.querySelectorAll('#segNivel button').forEach(x=>x.classList.toggle('on',x===b));render()});
+/* ---------- navegação */
+function irPara(p){
+  document.querySelectorAll('.separadores a').forEach(x=>x.dataset.p===p?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
+  ['vagas','guardadas','candidaturas','sites'].forEach(s=>$('p-'+s).classList.toggle('oculto',s!==p));
+  $('filtros').classList.toggle('oculto',p!=='vagas');
+  if(p==='sites')sites();
+  scrollTo({top:0})}
+document.querySelectorAll('.separadores a').forEach(a=>{a.onclick=()=>irPara(a.dataset.p);a.onkeydown=e=>{if(e.key==='Enter')irPara(a.dataset.p)}});
+function folha(abrir){$('filtros').classList.toggle('v',abrir);$('vela').classList.toggle('v',abrir);document.body.style.overflow=abrir?'hidden':''}
+document.querySelectorAll('#nivel button').forEach(b=>b.onclick=()=>{NIVEL=b.dataset.n;document.querySelectorAll('#nivel button').forEach(x=>x.setAttribute('aria-pressed',x===b));LIMITE=200;render()});
 
-// ---------------- datas
+/* ---------- datas */
 function dias(iso){if(!iso)return null;return Math.round((new Date(HOJE+'T00:00:00')-new Date(iso.slice(0,10)+'T00:00:00'))/864e5)}
 const dmy=iso=>iso?`${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(0,4)}`:'';
-function haQuanto(n){if(n===null)return'';if(n<=0)return'hoje';if(n===1)return'ontem';if(n<7)return`há ${n} dias`;if(n<14)return'há 1 semana';if(n<60)return`há ${Math.floor(n/7)} semanas`;return`há ${Math.floor(n/30)} meses`}
+function haQuanto(n){if(n===null)return'';if(n<=0)return'hoje';if(n===1)return'ontem';if(n<7)return`há ${n} dias`;if(n<14)return'há uma semana';if(n<60)return`há ${Math.floor(n/7)} semanas`;return`há ${Math.floor(n/30)} meses`}
 function grupo(n){if(n===null)return'Sem data de publicação';if(n<=0)return'Hoje';if(n===1)return'Ontem';if(n<7)return'Esta semana';if(n<14)return'Semana passada';if(n<31)return'Este mês';return'Há mais de um mês'}
 
-// ---------------- países
+/* ---------- países */
 function montarPaises(){
-  const presentes=new Set(VAGAS.map(v=>v.pais||'?'));
-  const ops=Object.entries(PAISES).filter(([c])=>presentes.has(c)).sort((a,b)=>a[1].localeCompare(b[1]));
-  $('paisMenu').innerHTML=`<div style="margin-bottom:6px"><button onclick="selP(1)">todos</button> <button onclick="selP(0)">nenhum</button> <button onclick="selP(['PT'])">só PT</button></div>`+
-    ops.map(([c,n])=>`<label><input type="checkbox" value="${c}" ${PAISSEL.has(c)?'checked':''} onchange="this.checked?PAISSEL.add(this.value):PAISSEL.delete(this.value);montarPaises();render()"> ${esc(n)} (${VAGAS.filter(v=>(v.pais||'?')===c&&v.aberta).length})</label>`).join('');
-  $('paisTxt').textContent=ops.every(([c])=>PAISSEL.has(c))?'todos':[...PAISSEL].filter(c=>presentes.has(c)).length+' sel.'}
+  const presentes=[...new Set(VAGAS.filter(v=>v.aberta).map(v=>v.pais||'?'))].sort((a,b)=>(PAISES[a]||a).localeCompare(PAISES[b]||b));
+  $('paises').innerHTML=presentes.map(c=>`<label><input type="checkbox" value="${c}" ${PAISSEL.has(c)?'checked':''} onchange="this.checked?PAISSEL.add(this.value):PAISSEL.delete(this.value);render()">${esc(PAISES[c]||c)}</label>`).join('')||'<span class="texto-ajuda">Ainda sem vagas.</span>'}
 function selP(v){PAISSEL=new Set(v===1?Object.keys(PAISES):v===0?[]:v);montarPaises();render()}
-document.addEventListener('click',e=>{if(!$('paisDD').contains(e.target))$('paisDD').classList.remove('aberto')});
 
-// ---------------- lista
-const PRIO={'Empresa':0,'LinkedIn':1,'Net-Empregos':2,'jobRxiv':3,'Jooble':4};
-function filtrar(){
-  const txt=norm($('fTexto').value),pub=$('fPub').value;let lim=null;
-  if(pub==='d'&&$('fDesde').value)lim=dias($('fDesde').value);else if(pub!=='0'&&pub!=='d')lim=+pub;
-  let r=VAGAS.filter(v=>v.aberta&&!['escondida','candidatei'].includes(v.estado)).filter(v=>{
-    if(NIVEL==='perfeita'&&v.nivel!=='perfeita')return false;
-    if(NIVEL==='boa'&&v.nivel==='descartada')return false;
-    if(v.nivel==='phd'&&(!$('fPhd').checked||NIVEL==='perfeita'))return false;
-    if($('fSetor').value&&((v.flags||{}).setor||'Outros / desconhecido')!==$('fSetor').value)return false;
-    if(!PAISSEL.has(v.pais||'?'))return false;
-    if($('fReloc').checked&&(v.flags||{}).relocalizacao!=='sim')return false;
-    if($('fNovas').checked&&v.estado!=='nova')return false;
-    const n=dias(v.publicado);if(n===null){if(!$('fSemData').checked)return false}else if(lim!==null&&n>lim)return false;
-    if(txt&&!norm(v.titulo+' '+v.empresa+' '+v.local).includes(txt))return false;return true});
+/* ---------- filtragem */
+const PRIO={'Empresa':0,'LinkedIn':1,'AcademicTransfer':2,'Nature Careers':2,'Net-Empregos':3,'jobRxiv':3,'Jooble':4};
+function passaBase(v,ignorarData,nivel=NIVEL){
+  if(!v.aberta||['escondida','candidatei'].includes(v.estado))return false;
+  if(nivel==='perfeita'&&v.nivel!=='perfeita')return false;
+  if(nivel==='boa'&&v.nivel==='descartada')return false;
+  if(v.nivel==='phd'&&(!$('fPhd').checked||nivel==='perfeita'))return false;
+  if(!PAISSEL.has(v.pais||'?'))return false;
+  if($('fSetor').value&&((v.flags||{}).setor||'Outros')!==$('fSetor').value)return false;
+  if($('fReloc').checked&&(v.flags||{}).relocalizacao!=='sim')return false;
+  if($('fNovas').checked&&v.estado!=='nova')return false;
+  const txt=norm($('fTexto').value);
+  if(txt&&!norm(v.titulo+' '+v.empresa+' '+v.local).includes(txt))return false;
+  if(ignorarData)return true;
+  const n=dias(v.publicado);
+  if(DIA!==null)return n===DIA;
+  if(n===null)return $('fSemData').checked;
+  const lim=+$('fPub').value;return !lim||n<=lim}
+function juntar(lista){
   const mapa=new Map();
-  for(const v of r){const k=norm(v.titulo).replace(/\W+/g,'')+'|'+norm(v.empresa).replace(/\W+/g,'').slice(0,10);const o=mapa.get(k);
+  for(const v of lista){const k=norm(v.titulo).replace(/\W+/g,'')+'|'+norm(v.empresa).replace(/\W+/g,'').slice(0,10);const o=mapa.get(k);
     if(!o){mapa.set(k,Object.assign({},v,{tambem:[]}));continue}
     const m=(PRIO[v.fonte]??5)<(PRIO[o.fonte]??5)?v:o,out=m===v?o:v;
-    mapa.set(k,Object.assign({},m,{tambem:[...(o.tambem||[]),{fonte:out.fonte,url:out.url}],publicado:[v.publicado,o.publicado].filter(Boolean).sort()[0]||''}))}
-  r=[...mapa.values()];const ord=$('fOrdem').value;
-  if(ord==='pub')r.sort((a,b)=>(b.publicado||'0').localeCompare(a.publicado||'0')||b.pontuacao-a.pontuacao);
-  if(ord==='pont')r.sort((a,b)=>b.pontuacao-a.pontuacao);
-  if(ord==='visto')r.sort((a,b)=>(b.primeiro_visto||'').localeCompare(a.primeiro_visto||''));
+    mapa.set(k,Object.assign({},m,{tambem:[...(o.tambem||[]),{fonte:out.fonte,url:out.url}],publicado:[v.publicado,o.publicado].filter(Boolean).sort()[0]||'',estado:(o.estado==='nova'||v.estado==='nova')&&m.estado!=='guardada'?'nova':m.estado}))}
+  return[...mapa.values()]}
+function filtrar(){
+  const r=juntar(VAGAS.filter(v=>passaBase(v,false))),o=$('fOrdem').value;
+  if(o==='pub')r.sort((a,b)=>(b.publicado||'0').localeCompare(a.publicado||'0')||b.pontuacao-a.pontuacao);
+  if(o==='pont')r.sort((a,b)=>b.pontuacao-a.pontuacao);
+  if(o==='visto')r.sort((a,b)=>(b.primeiro_visto||'').localeCompare(a.primeiro_visto||''));
   return r}
 
+/* ---------- cromatograma: vagas publicadas por dia, desenhadas como picos */
+function cromatograma(){
+  const N=30,W=1000,H=100,base=H-14,topo=14;
+  const cont=Array(N+1).fill(0);
+  juntar(VAGAS.filter(v=>passaBase(v,true))).forEach(v=>{const n=dias(v.publicado);if(n!==null&&n>=0&&n<=N)cont[n]++});
+  CONT=cont;const tel=innerWidth<=760;
+  const max=Math.max(1,...cont),x=d=>W-(d/N)*W,sigma=W/N*0.28,alt=c=>c/max*(base-topo);
+  const pts=[];
+  for(let px=0;px<=W;px+=4){let y=0;for(let d=0;d<=N;d++){if(!cont[d])continue;const dx=px-x(d);y+=alt(cont[d])*Math.exp(-(dx*dx)/(2*sigma*sigma))}
+    pts.push([px,base-Math.min(base-4,y)])}
+  // ruído de linha de base, para parecer um registo real
+  const linha='M'+pts.map(([px,py],i)=>px+','+(py-(py>base-1?Math.sin(i*1.7)*.6:0)).toFixed(1)).join(' L');
+  const area=linha+` L${W},${base} L0,${base} Z`;
+  let alvos='',nums='';
+  for(let d=0;d<=N;d++){const cx=x(d),w=W/N;
+    alvos+=`<rect class="alvo ${DIA===d?'escolhido':''}" x="${(cx-w/2).toFixed(1)}" y="0" width="${w.toFixed(1)}" height="${base}" onclick="escolherDia(${d})"><title>${d===0?'Hoje':d===1?'Ontem':'Há '+d+' dias'}: ${cont[d]} ${cont[d]===1?'vaga':'vagas'}</title></rect>`;
+    if(cont[d]&&cont[d]>=max*(tel?0.5:0.3))nums+=`<span class="pico-num" style="left:${(cx/W*100).toFixed(2)}%;top:${((base-alt(cont[d]))/H*100-16).toFixed(1)}%">${cont[d]}</span>`}
+  const marcas=[0,7,14,21,28].map(d=>`<line class="base" x1="${x(d)}" x2="${x(d)}" y1="${base}" y2="${base+4}"/>`).join('');
+  $('croma').innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Vagas por dia de publicação">
+    <defs><linearGradient id="gradPico" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9C8CFF" stop-opacity=".45"/><stop offset="1" stop-color="#9C8CFF" stop-opacity="0"/></linearGradient></defs>
+    <line class="base" x1="0" x2="${W}" y1="${base}" y2="${base}"/>${marcas}
+    <path class="area" d="${area}"/><path class="sinal" d="${linha}" vector-effect="non-scaling-stroke" pathLength="1000"/>${alvos}</svg>${nums}`;
+  $('croma').style.setProperty('--comp',1000);
+  const tot=cont.reduce((a,b)=>a+b,0);
+  $('cromaInfo').textContent=DIA!==null?`${cont[DIA]} ${cont[DIA]===1?'vaga':'vagas'} ${DIA===0?'hoje':DIA===1?'ontem':'há '+DIA+' dias'}`:(tot?(tel?`${tot} vagas · toca num pico`:`${tot} vagas em 30 dias · toca num pico para ver esse dia`):'vagas publicadas por dia')}
+function escolherDia(d){if(d!==null&&!CONT[d]){const viz=[d-1,d+1,d-2,d+2].find(x=>CONT[x]);if(viz!==undefined)d=viz}
+  DIA=(d===DIA)?null:d;LIMITE=200;render();if(DIA!==null&&innerWidth<=760)$('titLista').scrollIntoView({behavior:'smooth',block:'start'})}
+
+/* ---------- cartão de vaga */
 function cartao(v,modo){
-  const f=v.flags||{},et=[],n=dias(v.publicado),pais=PAISES[v.pais]||'';
-  if(v.nivel==='perfeita')et.push('<span class="t star">⭐ perfeita</span>');
-  if(v.nivel==='phd')et.push('<span class="t" style="background:#e8eefc;color:#2b59c3">pede PhD</span>');
-  if(f.setor)et.push(`<span class="t">${esc(f.setor)}</span>`);
-  if(v.nivel==='descartada')et.push(`<span class="t b">descartada: ${esc((f.motivos_descartada||[]).join(', '))}</span>`);
-  if(v.estado==='nova')et.push('<span class="t new">NOVA</span>');
-  if(!v.aberta)et.push(`<span class="t b">FECHADA${v.motivo_fechada?' — '+esc(v.motivo_fechada):''}</span>`);
-  if(f.relocalizacao==='sim')et.push('<span class="t ok">✈ ajuda à relocalização</span>');
-  if(f.visto==='sim')et.push('<span class="t ok">patrocina visto</span>');
-  if(v.pais==='GB'&&f.visto!=='sim')et.push('<span class="t w">visto UK não mencionado</span>');
-  if(f.prazo)et.push(`<span class="t w">candidaturas até ${dmy(f.prazo)}</span>`);
-  if(f.phd==='obrigatório'&&v.nivel!=='phd')et.push('<span class="t" style="background:#e8eefc;color:#2b59c3">pede PhD</span>');
-  if(f.phd==='preferencial')et.push('<span class="t">PhD é vantagem</span>');
-  if(f.anos)et.push(`<span class="t ${f.anos>=5?'w':''}">pede ${f.anos}+ anos</span>`);
-  if(f.gmp==='preferencial')et.push('<span class="t w">GMP é vantagem</span>');
-  Object.entries(f.linguas||{}).filter(([,x])=>x==='preferencial').forEach(([l])=>et.push(`<span class="t w">${LING[l]||l} é vantagem</span>`));
-  if(!f.verificado)et.push('<span class="t">anúncio não lido</span>');
-  (v.tambem||[]).forEach(t=>et.push(`<a class="t" href="${esc(t.url)}" target="_blank">também em ${esc(t.fonte==='Empresa'?'site da empresa':t.fonte)}</a>`));
-  const comp=(f.competencias||[]).slice(0,7).join(', ');
-  return `<div class="vaga ${v.estado==='nova'?'nova':''} ${v.nivel==='perfeita'?'perfeita':''}">
-   <h3><a href="${esc(v.url)}" target="_blank" onclick="vista('${v.id}')">${esc(v.titulo)}</a></h3>
-   <div class="meta"><b>${esc(v.empresa||'—')}</b> · ${esc((v.local||'').slice(0,100))}${pais&&!norm(v.local).includes(norm(pais))?' · '+esc(pais):''} · ${esc(v.fonte==='Empresa'?'site da empresa':v.fonte)}</div>
-   <div class="meta">${v.publicado?`Publicada a <b>${dmy(v.publicado)}</b> (${haQuanto(n)})`:`Sem data · apareceu a ${dmy((v.primeiro_visto||'').slice(0,10))}`}${v.data_candidatura?` · candidatei-me a ${dmy(v.data_candidatura)}`:''}</div>
-   ${comp?`<div class="meta">O teu CV: ${esc(comp)}</div>`:''}
-   <div class="etq">${et.join('')}</div>
-   ${modo?`<input class="nota" placeholder="Notas (contacto, entrevista, salário…)" value="${esc(v.nota||'')}" onchange="nota('${v.id}',this.value)">`:''}
-   <div class="acoes"><span class="pont">encaixe <b>${v.pontuacao}</b></span><span class="sp"></span>
-     ${modo==='cand'?`<button onclick="estado('${v.id}','guardada')">Voltar a guardadas</button>`:
-     `<button class="${v.estado==='guardada'?'on':''}" onclick="estado('${v.id}','${v.estado==='guardada'?'vista':'guardada'}')">${v.estado==='guardada'?'★ Guardada':'☆ Guardar'}</button>
-      <button onclick="estado('${v.id}','candidatei')">Candidatei-me</button>
-      <button onclick="estado('${v.id}','escondida')" title="Não me interessa">✕</button>`}
-     <button onclick="detalhe('${v.id}',this)">Anúncio</button></div>
-   <div class="det" id="d-${modo}-${v.id}"></div></div>`}
+  const f=v.flags||{},n=dias(v.publicado),pais=PAISES[v.pais]||'',m=[];
+  if(v.nivel==='perfeita')m.push('<span class="m uv">Perfeita para ti</span>');
+  if(v.nivel==='phd')m.push('<span class="m">Pede PhD</span>');
+  if(v.nivel==='descartada')m.push(`<span class="m mau">Fora dos teus filtros: ${esc((f.motivos_descartada||[]).join(', '))}</span>`);
+  if(!v.aberta)m.push(`<span class="m mau">Fechada${v.motivo_fechada?': '+esc(v.motivo_fechada):''}</span>`);
+  if(f.relocalizacao==='sim')m.push('<span class="m ok">Ajuda à relocalização</span>');
+  if(f.visto==='sim')m.push('<span class="m ok">Patrocina visto</span>');
+  if(v.pais==='GB'&&f.visto!=='sim')m.push('<span class="m av">Visto UK não mencionado</span>');
+  if(f.prazo){const dp=dias(f.prazo);m.push(`<span class="m ${dp!==null&&dp>-5?'av':''}">Candidaturas até ${dmy(f.prazo)}</span>`)}
+  if(f.phd==='obrigatório'&&v.nivel!=='phd')m.push('<span class="m">Pede PhD</span>');
+  if(f.phd==='preferencial')m.push('<span class="m">PhD é vantagem</span>');
+  if(f.anos)m.push(`<span class="m ${f.anos>=5?'av':''}">Pede ${f.anos}+ anos de experiência</span>`);
+  if(f.gmp==='preferencial')m.push('<span class="m av">GMP é vantagem</span>');
+  Object.entries(f.linguas||{}).filter(([,x])=>x==='preferencial').forEach(([l])=>m.push(`<span class="m av">${LING[l]||l} é vantagem</span>`));
+  if(!f.verificado)m.push('<span class="m">Anúncio não lido: confirma os requisitos</span>');
+  if(f.setor)m.push(`<span class="m">${esc(f.setor)}</span>`);
+  (v.tambem||[]).forEach(t=>m.push(`<a class="m" href="${esc(t.url)}" target="_blank" rel="noopener">Também em ${esc(t.fonte==='Empresa'?'site da empresa':t.fonte)}</a>`));
+  const comp=(f.competencias||[]).slice(0,8);
+  const local=(v.local||'').slice(0,90)+(pais&&v.pais!=='?'&&!norm(v.local).includes(norm(pais))?(v.local?', ':'')+pais:'');
+  const quando=v.publicado?`Publicada ${haQuanto(n)} (${dmy(v.publicado)})`:`Sem data, entrou a ${dmy((v.primeiro_visto||'').slice(0,10))}`;
+  const guard=v.estado==='guardada';
+  const acoes=modo==='cand'
+    ?`<button class="btn" onclick="estado('${v.id}','guardada')">Voltar a guardadas</button>`
+    :`<button class="btn ${guard?'ativo':''}" onclick="estado('${v.id}','${guard?'vista':'guardada'}')" aria-pressed="${guard}" aria-label="${guard?'Guardada':'Guardar'}" title="${guard?'Retirar das guardadas':'Guardar'}">${ico(guard?'estrela-cheia':'estrela')}<span class="txt-guardar">${guard?'Guardada':'Guardar'}</span></button>
+      <button class="btn" onclick="estado('${v.id}','candidatei')">${ico('enviado')}Candidatei-me</button>`;
+  return `<article class="vaga ${v.nivel}">
+    <div class="vaga-topo">
+      ${v.estado==='nova'?'<span class="nova-ponto" title="Ainda não vista"></span>':''}
+      <h3><a href="${esc(v.url)}" target="_blank" rel="noopener" onclick="vista('${v.id}')">${esc(v.titulo)}</a></h3>
+      <div class="encaixe" title="Encaixe com o teu perfil, de 0 a 100"><b>${v.pontuacao}</b><small>encaixe</small></div>
+    </div>
+    <div class="empresa">${esc(v.empresa||'Empresa não indicada')}</div>
+    <div class="onde"><span>${ico('pino')}${esc(local||'Local por confirmar')}</span><span>${ico('cal')}${quando}</span></div>
+    ${comp.length?`<div class="cv">Do teu CV: <b>${esc(comp.join(', '))}</b></div>`:''}
+    <div class="marcas">${m.join('')}</div>
+    ${modo?`<input class="nota" placeholder="Notas: contacto, entrevista, salário…" value="${esc(v.nota||'')}" onchange="nota('${v.id}',this.value)">`:''}
+    <div class="acoes">${acoes}<span class="esp"></span>
+      <button class="btn so-icone" onclick="detalhe('${v.id}',this)" title="Ler o anúncio aqui" aria-label="Ler o anúncio">${ico('texto')}<span class="txt-longo">Ler anúncio</span></button>
+      ${modo!=='cand'?`<button class="btn so-icone" onclick="estado('${v.id}','escondida')" title="Esconder esta vaga" aria-label="Esconder esta vaga">${ico('fechar')}</button>`:''}
+    </div>
+    <div class="anuncio"></div>
+  </article>`}
 
 function render(){
-  const r=filtrar(),ord=$('fOrdem').value;
-  $('contagem').innerHTML=`<b>${r.length}</b> vagas abertas`;$('nVagas').textContent=r.length;
+  cromatograma();
+  const r=filtrar(),o=$('fOrdem').value;
+  const contar=n=>juntar(VAGAS.filter(v=>passaBase(v,false,n))).length;
+  $('cPerf').textContent=contar('perfeita');$('cBoa').textContent=contar('boa');$('cTodas').textContent=contar('todas');
+  $('nVagas').textContent=r.length||'';$('nFolha').textContent=r.length;
+  $('titLista').textContent=DIA!==null?(DIA===0?'Publicadas hoje':DIA===1?'Publicadas ontem':`Publicadas há ${DIA} dias`):`${r.length} ${r.length===1?'vaga aberta':'vagas abertas'}`;
+  $('limparDia').classList.toggle('oculto',DIA===null);
   let h='',g=null;
-  if(!r.length)h=VAGAS.length?'<div class="vazio">Nenhuma vaga com estes filtros.</div>':'<div class="vazio">Ainda não há vagas. A primeira pesquisa corre de hora a hora.</div>';
-  for(const v of r.slice(0,500)){if(ord==='pub'){const x=grupo(dias(v.publicado));if(x!==g){h+=`<div class="dia">${x}</div>`;g=x}}h+=cartao(v,'')}
+  if(!r.length)h=DIA!==null?'<div class="vazio"><b>Nenhuma vaga publicada nesse dia.</b><br>Toca noutro pico ou em Ver todos os dias.</div>':VAGAS.length?'<div class="vazio"><b>Nenhuma vaga com estes filtros.</b><br>Alarga a data de publicação, os países ou o tipo de vagas.</div>'
+    :'<div class="vazio"><b>Ainda não há vagas.</b><br>A pesquisa corre de hora a hora. As vagas aparecem aqui quando terminar a primeira.</div>';
+  const contaG={};if(o==='pub')r.forEach(v=>{const x=grupo(dias(v.publicado));contaG[x]=(contaG[x]||0)+1});
+  for(const v of r.slice(0,LIMITE)){
+    if(o==='pub'&&DIA===null){const x=grupo(dias(v.publicado));if(x!==g){h+=`<div class="dia">${x} <span>${contaG[x]} ${contaG[x]===1?'vaga':'vagas'}</span></div>`;g=x}}
+    h+=cartao(v,'')}
+  if(r.length>LIMITE)h+=`<button class="btn mais" onclick="LIMITE+=200;render()">Mostrar mais ${Math.min(200,r.length-LIMITE)} vagas</button>`;
   $('lista').innerHTML=h;
   const gu=VAGAS.filter(v=>v.estado==='guardada').sort((a,b)=>(b.publicado||'').localeCompare(a.publicado||''));
   const ca=VAGAS.filter(v=>v.estado==='candidatei').sort((a,b)=>(b.data_candidatura||'').localeCompare(a.data_candidatura||''));
-  $('nGuard').textContent=gu.length;$('nCand').textContent=ca.length;
-  $('listaGuard').innerHTML=gu.length?gu.map(v=>cartao(v,'g')).join(''):'<div class="vazio">Ainda não guardaste vagas (☆ Guardar).</div>';
-  $('listaCand').innerHTML=ca.length?ca.map(v=>cartao(v,'cand')).join(''):'<div class="vazio">Quando te candidatares, carrega em <b>Candidatei-me</b>.</div>'}
+  $('nGuard').textContent=gu.length||'';$('nCand').textContent=ca.length||'';
+  $('listaGuard').innerHTML=gu.length?gu.map(v=>cartao(v,'g')).join(''):'<div class="vazio"><b>Ainda não guardaste vagas.</b><br>Toca em Guardar numa vaga para a encontrares aqui.</div>';
+  $('listaCand').innerHTML=ca.length?ca.map(v=>cartao(v,'cand')).join(''):'<div class="vazio"><b>Sem candidaturas registadas.</b><br>Quando te candidatares, toca em Candidatei-me para acompanhares aqui.</div>'}
 
-['fTexto','fPub','fDesde','fOrdem','fReloc','fNovas','fSemData','fPhd','fSetor'].forEach(id=>$(id).addEventListener(id==='fTexto'?'input':'change',()=>{if(id==='fPub')$('fDesde').style.display=$('fPub').value==='d'?'':'none';render()}));
+const sincroTexto=(a,b)=>$(a).addEventListener('input',()=>{$(b).value=$(a).value;LIMITE=200;render()});
+sincroTexto('fTexto','fTextoTel');sincroTexto('fTextoTel','fTexto');
+['fPub','fOrdem','fReloc','fNovas','fSemData','fPhd','fSetor'].forEach(id=>$(id).addEventListener('change',()=>{if(id==='fPub')DIA=null;LIMITE=200;render()}));
 
-async function estado(id,e){try{await rpc('pagina_marcar',{p_id:id,p_estado:e});VAGAS.forEach(v=>{if(v.id===id){v.estado=e;if(e==='candidatei')v.data_candidatura=HOJE}});render();
-  toast({guardada:'Guardada',candidatei:'Registada como candidatura',escondida:'Escondida',vista:'Removida das guardadas'}[e]||'OK')}catch(x){toast('Erro: '+x.message.slice(0,60))}}
+/* ---------- ações */
+async function estado(id,e){
+  try{await rpc('pagina_marcar',{p_id:id,p_estado:e});VAGAS.forEach(v=>{if(v.id===id){v.estado=e;if(e==='candidatei')v.data_candidatura=HOJE}});render();
+    avisar({guardada:'Guardada',candidatei:'Registada nas candidaturas',escondida:'Escondida da lista',vista:'Retirada das guardadas'}[e]||'Feito')}
+  catch(x){avisar('Não foi possível guardar a alteração. Tenta de novo.')}}
 function vista(id){const v=VAGAS.find(x=>x.id===id);if(v&&v.estado==='nova'){v.estado='vista';rpc('pagina_marcar',{p_id:id,p_estado:'vista'}).catch(()=>{})}}
-async function nota(id,t){await rpc('pagina_marcar',{p_id:id,p_nota:t});const v=VAGAS.find(x=>x.id===id);if(v)v.nota=t;toast('Nota gravada')}
-async function marcarVistas(){await rpc('pagina_vistas');VAGAS.forEach(v=>{if(v.estado==='nova')v.estado='vista'});render()}
-async function detalhe(id,b){const d=b.closest('.vaga').querySelector('.det');const abrir=!d.classList.contains('aberto');d.classList.toggle('aberto',abrir);
-  if(!abrir)return;d.textContent='A carregar…';try{d.textContent=(await rpc('pagina_vaga',{p_id:id}))||'(Sem descrição guardada — abre o link.)'}catch(e){d.textContent='Erro a carregar.'}vista(id)}
+async function nota(id,t){try{await rpc('pagina_marcar',{p_id:id,p_nota:t});const v=VAGAS.find(x=>x.id===id);if(v)v.nota=t;avisar('Nota guardada')}catch(e){avisar('Não foi possível guardar a nota.')}}
+async function detalhe(id,b){
+  const d=b.closest('.vaga').querySelector('.anuncio'),abrir=!d.classList.contains('aberto');
+  d.classList.toggle('aberto',abrir);if(!abrir)return;d.textContent='A carregar o anúncio…';
+  try{d.textContent=(await rpc('pagina_vaga',{p_id:id}))||'Este anúncio não tem texto guardado. Abre a ligação no título.'}catch(e){d.textContent='Não foi possível carregar o anúncio.'}
+  vista(id)}
+
+/* ---------- mais sites */
 let ATALHOS=null;
 async function sites(){
   if(!ATALHOS){try{ATALHOS=await (await fetch('atalhos.json')).json()}catch(e){return}
     $('termoSites').innerHTML=ATALHOS.termos.map(t=>`<option>${esc(t)}</option>`).join('');$('termoSites').onchange=sites}
   const q=encodeURIComponent($('termoSites').value);
-  $('sitesPortais').innerHTML=ATALHOS.portais.map(([n,u])=>`<a target="_blank" href="${esc(u.replace('{q}',q))}">${esc(n)} ↗</a>`).join('');
-  $('sitesEmp').innerHTML=ATALHOS.empresas.map(n=>`<a target="_blank" href="https://www.google.com/search?q=${encodeURIComponent(n+' careers '+decodeURIComponent(q)+' Europe')}">${esc(n)} ↗</a>`).join('')}
-document.querySelector('#nav a[data-p=sites]').addEventListener('click',sites);
+  $('sitesPortais').innerHTML=ATALHOS.portais.map(([n,u])=>`<a target="_blank" rel="noopener" href="${esc(u.replace('{q}',q))}">${esc(n)}${ico('sair')}</a>`).join('');
+  $('sitesEmp').innerHTML=ATALHOS.empresas.map(n=>`<a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(n+' careers '+decodeURIComponent(q)+' Europe')}">${esc(n)}${ico('sair')}</a>`).join('')}
+
 iniciar();
 </script>
 </body>
