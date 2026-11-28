@@ -564,6 +564,10 @@ def pagina_buscar(emp, perfil, log, parar):
                     if len(a.get_text(strip=True)) > 12][:25]
         log(f"   {emp['nome']}: 0 vagas; página '{tit[:80]}' ({len(ultima_pagina.text)} bytes, "
             f"estado {ultima_pagina.status_code}). Links: " + " | ".join(exemplos))
+        if emp.get("diagnostico"):
+            corpo = ultima_pagina.text
+            for m in list(re.finditer(emp["diagnostico"], corpo, re.I))[2:6]:
+                log(f"   {emp['nome']} excerto: " + re.sub(r"\s+", " ", corpo[max(0, m.start() - 300):m.end() + 300]))
     vagas = []
     for href, (titulo, contexto) in list(achados.items())[:80]:
         if parar.is_set():

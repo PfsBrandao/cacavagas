@@ -280,7 +280,7 @@ def pesquisar(config, log, parar):
         if parar.is_set():
             break
         emp = {"nome": site["nome"], "fonte": site["nome"], "tipo": "pagina", "url": site["url"], "termos": "termos_bar",
-               "pais": "PT"}
+               "pais": "PT", "diagnostico": r"barman|bartender|chefe de bar|empregado de bar"}
         try:
             v = S.pagina_buscar(emp, perfil_sites, log, parar)
             v = [x for x in v if titulo_bar(x["titulo"])]
