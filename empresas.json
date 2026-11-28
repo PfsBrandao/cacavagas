@@ -297,7 +297,7 @@
  },
  {
   "nome": "Net-Empregos (portal PT)",
-  "tipo": "pagina",
+  "tipo": "netempregos",
   "fonte": "Net-Empregos",
   "termos": "termos_pesquisa_pt",
   "url": "https://www.net-empregos.com/pesquisa-empregos.asp?chaves={termo}&cidade=&categoria=0&zona=0&tipo=0",

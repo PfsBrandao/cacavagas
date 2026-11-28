@@ -632,6 +632,32 @@ def _microdados(soup, v):
                 v["local"] = loc
 
 
+def netempregos_buscar(emp, perfil, log, parar):
+    """Net-Empregos: visita primeiro a página inicial (cookies) e depois pesquisa; experimenta vários formatos"""
+    base = "https://www.net-empregos.com"
+    GET(base + "/", tentativas=2)
+    modelos = [base + "/pesquisa-empregos.asp?chaves={t}&cidade=&categoria=0&zona=0&tipo=0",
+               base + "/pesquisa-empregos.asp?chaves={t}",
+               base + "/pesquisa-empregos.asp?page=1&chaves={t}&cidade=&categoria=0&zona=0&tipo=0",
+               base + "/emprego-{s}.asp"]
+    escolhido = emp.get("modelo_ok")
+    if escolhido:
+        modelos = [escolhido] + [m for m in modelos if m != escolhido]
+    for modelo in modelos:
+        achou = 0
+        for termo in termos(perfil, "termos_pesquisa_pt")[:1]:
+            url = modelo.replace("{t}", quote_plus(termo)).replace("{s}", re.sub(r"\W+", "-", F.norm(termo)))
+            r = GET(url, tentativas=2, headers={"Referer": base + "/"})
+            achou = len(re.findall(r'href="(?:https?://www\.net-empregos\.com)?/\d{5,}/', r.text))
+            tit = re.search(r"<title>(.*?)</title>", r.text, re.S | re.I)
+            log(f"   Net-Empregos: {url[len(base):][:70]} -> '{(tit.group(1).strip() if tit else '')[:50]}', {achou} links de ofertas")
+        if achou:
+            emp2 = dict(emp, url=modelo.replace("{t}", "{termo}").replace("{s}", "{termo}"), padrao_link=r"/\d{5,}/")
+            emp2["modelo_ok"] = modelo
+            return pagina_buscar(emp2, perfil, log, parar)
+    raise ErroFonte("o Net-Empregos mostra a página de login em vez dos resultados")
+
+
 def pagina_verificar(v):
     r = GET(v["url"], tentativas=2)
     if r.status_code in (404, 410):
@@ -831,7 +857,7 @@ def jobrxiv_buscar(cfg, perfil, log, parar):
 BUSCAR_EMPRESA = {
     "workday": workday_buscar, "smartrecruiters": smartrecruiters_buscar, "greenhouse": greenhouse_buscar,
     "lever": lever_buscar, "ashby": ashby_buscar, "recruitee": recruitee_buscar, "icims": icims_buscar,
-    "pagina": pagina_buscar,
+    "pagina": pagina_buscar, "netempregos": netempregos_buscar,
 }
 BUSCAR_PORTAL = {"linkedin": linkedin_buscar, "jooble": jooble_buscar, "jobrxiv": jobrxiv_buscar}
 
