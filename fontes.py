@@ -64,15 +64,32 @@ def sessao():
     return s
 
 
+_TRAVAO = threading.Lock()
+_ULTIMO = {"t": 0.0}
+
+
+def _travar(url):
+    """o Workday bloqueia (429) se recebe pedidos depressa demais: no máximo ~1,5 pedidos/segundo no total"""
+    if "myworkdayjobs.com" not in url:
+        return
+    with _TRAVAO:
+        espera = _ULTIMO["t"] + 0.65 - time.time()
+        if espera > 0:
+            time.sleep(espera)
+        _ULTIMO["t"] = time.time()
+
+
 def pedido(metodo, url, tentativas=3, **kw):
     kw.setdefault("timeout", TIMEOUT)
     ultimo = None
-    for i in range(tentativas):
+    wd = "myworkdayjobs.com" in url
+    for i in range(tentativas + (2 if wd else 0)):
         try:
+            _travar(url)
             r = sessao().request(metodo, url, **kw)
             if r.status_code in (429, 502, 503, 504):
                 ultimo = r
-                time.sleep(4 * (i + 1))
+                time.sleep((15 if wd else 4) * (i + 1))
                 continue
             return r
         except requests.RequestException as e:
@@ -479,11 +496,17 @@ def pagina_buscar(emp, perfil, log, parar):
             raise ErroFonte(f"a página respondeu {r.status_code}")
         soup = BeautifulSoup(r.text, "html.parser")
         for a in soup.find_all("a", href=True):
-            titulo = a.get_text(" ", strip=True)
+            titulo = a.get_text(" ", strip=True) or a.get("title") or a.get("aria-label") or ""
+            if not titulo:  # cartões em que o link não tem texto: usar o título do cartão
+                cartao = a.find_parent(["article", "li"]) or a.parent
+                cab = cartao.find(["h2", "h3", "h4"]) if cartao else None
+                titulo = cab.get_text(" ", strip=True) if cab else ""
             if not (4 <= len(titulo) <= 160):
                 continue
             href = urljoin(r.url, a["href"])
             if href in achados or href.rstrip("/") == r.url.rstrip("/"):
+                continue
+            if emp.get("padrao_link") and not re.search(emp["padrao_link"], href):
                 continue
             if not F.titulo_corresponde(titulo, perfil):
                 continue
@@ -498,7 +521,8 @@ def pagina_buscar(emp, perfil, log, parar):
         nome_emp = emp["nome"]
         if emp.get("fonte"):  # portal de emprego: tentar tirar a empresa do texto à volta do link
             partes = [x.strip(" |·-") for x in contexto.split(" | ") if x.strip(" |·-") and x.strip(" |·-") != titulo]
-            nome_emp = partes[0][:80] if partes and not re.search(r"\d{1,2}[-/.]\d{1,2}", partes[0]) else ""
+            nome_emp = partes[0][:80] if partes and not re.search(r"\d{1,2}[-/.]\d{1,2}", partes[0]) \
+                and len(partes[0]) > 3 and not partes[0].isdigit() else ""
         v = nova_vaga(emp.get("fonte", "Empresa"), nome_emp, titulo, emp.get("local_padrao", ""), href,
                       extra={"tipo": "pagina"})
         if conhecida(v):
@@ -545,7 +569,7 @@ def _jsonld(html, v):
                 v["publicado"] = F.parse_data(item["datePosted"])
             if item.get("validThrough"):
                 v.setdefault("flags_extra", {})["prazo"] = F.parse_data(item["validThrough"])
-            if item.get("hiringOrganization", {}) and not v["empresa"]:
+            if item.get("hiringOrganization", {}) and (not v["empresa"] or v.get("fonte") != "Empresa"):
                 v["empresa"] = (item.get("hiringOrganization") or {}).get("name", "")
             loc = item.get("jobLocation")
             if loc:

@@ -43,6 +43,7 @@ PAGINA = os.environ.get("PAGINA_URL", "")
 LISBOA = ZoneInfo("Europe/Lisbon")
 HORA_RESUMO = int(os.environ.get("HORA_RESUMO", "8"))
 PARAR = threading.Event()
+RELER = set()
 ERROS = []
 
 
@@ -111,7 +112,7 @@ def pesquisar(perfil, empresas):
         try:
             return emp, emp, fn(emp, perfil, log, PARAR), None
         except Exception as e:  # noqa
-            if emp["tipo"] == "workday":
+            if emp["tipo"] == "workday" and "429" not in str(e) and not PARAR.is_set():
                 c = S.workday_descobrir(emp, log)
                 if c and (c["site"] != emp["site"] or c["wd"] != emp["wd"]):
                     try:
@@ -168,7 +169,7 @@ def processar(vagas, conhecidas, perfil, primeira_vez):
         if not v.get("europa", True):
             continue
         vid = S.id_vaga(v)
-        if vid in conhecidas:
+        if vid in conhecidas and not (vid in RELER and len(v.get("descricao") or "") > 200):
             tocar.add(vid)
             continue
         if vid in novas:
@@ -300,16 +301,28 @@ def enviar(assunto, corpo_html):
     html = (f'<div style="font-family:Segoe UI,Arial,sans-serif;max-width:640px;color:#1d2321">{corpo_html}{rodape}'
             f'<p style="color:#999;font-size:11.5px;margin-top:18px">Enviado automaticamente pelo CaçaVagas.</p></div>')
     msg.attach(MIMEText(html, "html", "utf-8"))
-    for t in range(3):
+    for t in range(4):
         try:
-            with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=60) as s:
-                s.login(EMAIL, GMAIL_PASS)
-                s.sendmail(EMAIL, [EMAIL], msg.as_string())
+            if t % 2 == 0:
+                with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=60) as s:
+                    s.login(EMAIL, GMAIL_PASS)
+                    s.sendmail(EMAIL, [EMAIL], msg.as_string())
+            else:
+                with smtplib.SMTP("smtp.gmail.com", 587, timeout=60) as s:
+                    s.ehlo()
+                    s.starttls()
+                    s.ehlo()
+                    s.login(EMAIL, GMAIL_PASS)
+                    s.sendmail(EMAIL, [EMAIL], msg.as_string())
             log("email enviado: " + assunto)
             return True
+        except smtplib.SMTPAuthenticationError as e:
+            log(f"o Gmail recusou o login ({e.smtp_code}): confirma os segredos EMAIL e GMAIL_APP_PASSWORD")
+            ERROS.append(("email", "o Gmail recusou o login"))
+            return False
         except Exception as e:  # noqa
-            log(f"falha a enviar email ({e})")
-            time.sleep(10)
+            log(f"falha a enviar email ({type(e).__name__}: {e})")
+            time.sleep(8)
     return False
 
 
@@ -375,11 +388,32 @@ def main():
     hoje = agora.date().isoformat()
     perfil, empresas = carregar()
     conhecidas = {r["id"]: r for r in (rpc("robo_conhecidas") or [])}
-    S.CONHECIDOS.update(conhecidas)
+    apagar = []
+    for i, r in conhecidas.items():
+        if r.get("estado") in ("guardada", "candidatei"):
+            continue
+        pais, eu = F.detetar_pais(r.get("local") or "", None)
+        if not F.titulo_corresponde(r.get("titulo") or "", perfil) or not eu:
+            apagar.append(i)
+    if apagar:
+        rpc("robo_apagar", ids=apagar)
+        for i in apagar:
+            conhecidas.pop(i, None)
+        log(f"Limpeza: {len(apagar)} vagas guardadas já não passam nos filtros e foram removidas.")
+    reler = [i for i, r in conhecidas.items() if not (r.get("flags") or {}).get("verificado") and r.get("aberta")
+             and (r.get("extra") or {}).get("tipo") in ("workday", "smartrecruiters", "linkedin", "pagina")][:60]
+    S.CONHECIDOS.update(set(conhecidas) - set(reler))
+    global RELER
+    RELER = set(reler)
     primeira_vez = not config("inicializado")
     log(f"{len(conhecidas)} vagas já conhecidas. Primeira execução: {primeira_vez}")
 
+    limite = threading.Timer(int(os.environ.get("MINUTOS_MAX", "35")) * 60,
+                             lambda: (log("Limite de tempo: a terminar com o que já foi encontrado."), PARAR.set()))
+    limite.daemon = True
+    limite.start()
     vagas, corrigidas = pesquisar(perfil, empresas)
+    limite.cancel()
     if corrigidas:
         try:
             atual = json.loads(config("empresas_corrigidas") or "{}")

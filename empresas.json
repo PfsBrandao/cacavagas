@@ -305,7 +305,8 @@
   "pais": "PT",
   "ativo": true,
   "setor": "Portal de emprego",
-  "confirmado": true
+  "confirmado": true,
+  "padrao_link": "net-empregos\\.com/\\d{5,}/|^/\\d{5,}/"
  },
  {
   "nome": "Bial",
@@ -835,7 +836,8 @@
   "url": "https://careers.solvay.com/search/?q={termo}",
   "setor": "Química",
   "ativo": true,
-  "confirmado": true
+  "confirmado": true,
+  "padrao_link": "/job/"
  },
  {
   "nome": "Givaudan",
@@ -843,7 +845,8 @@
   "url": "https://jobs.givaudan.com/search/?q={termo}",
   "setor": "Aromas / Alimentar",
   "ativo": true,
-  "confirmado": true
+  "confirmado": true,
+  "padrao_link": "/job/"
  },
  {
   "nome": "BASF",
@@ -851,7 +854,8 @@
   "url": "https://jobs.basf.com/search/?q={termo}",
   "setor": "Química",
   "ativo": true,
-  "confirmado": false
+  "confirmado": false,
+  "padrao_link": "/job/"
  },
  {
   "nome": "Sanofi",
@@ -859,7 +863,8 @@
   "url": "https://jobs.sanofi.com/en/search-jobs/{termo}",
   "setor": "Farmacêutica",
   "ativo": true,
-  "confirmado": true
+  "confirmado": true,
+  "padrao_link": "/job/"
  },
  {
   "nome": "Fraunhofer",
@@ -868,7 +873,8 @@
   "setor": "Investigação / Academia",
   "ativo": true,
   "confirmado": true,
-  "pais": "DE"
+  "pais": "DE",
+  "padrao_link": "/job/"
  },
  {
   "nome": "EPFL",
@@ -877,7 +883,8 @@
   "setor": "Investigação / Academia",
   "ativo": true,
   "confirmado": false,
-  "pais": "CH"
+  "pais": "CH",
+  "padrao_link": "/job/"
  },
  {
   "nome": "AcademicTransfer (universidades NL)",
@@ -888,7 +895,8 @@
   "confirmado": true,
   "fonte": "AcademicTransfer",
   "termos": "termos_pesquisa_portais",
-  "pais": "NL"
+  "pais": "NL",
+  "padrao_link": "/jobs/\\d+/"
  },
  {
   "nome": "Nature Careers",
@@ -898,7 +906,8 @@
   "ativo": true,
   "confirmado": true,
   "fonte": "Nature Careers",
-  "termos": "termos_pesquisa_portais"
+  "termos": "termos_pesquisa_portais",
+  "padrao_link": "/naturecareers/job/\\d+"
  },
  {
   "nome": "New Scientist Jobs",
@@ -908,7 +917,8 @@
   "ativo": true,
   "confirmado": false,
   "fonte": "New Scientist Jobs",
-  "termos": "termos_pesquisa_portais"
+  "termos": "termos_pesquisa_portais",
+  "padrao_link": "/job/"
  },
  {
   "nome": "L'Oréal",

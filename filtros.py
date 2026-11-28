@@ -128,7 +128,7 @@ FORA_EUROPA = [
     "united states", "usa", "u.s.", "estados unidos", "canada", "mexico", "brazil", "brasil", "argentina",
     "chile", "colombia", "peru", "puerto rico", "india", "china", "japan", "singapore", "korea", "taiwan",
     "hong kong", "macau", "macao", "australia", "new zealand", "south africa", "israel", "turkey", "turkiye",
-    "egypt", "saudi", "united arab emirates", "uae", "dubai", "qatar", "philippines", "malaysia", "thailand",
+    "egypt", "saudi", "costa rica", "panama", "guatemala", "dominican", "united arab emirates", "uae", "dubai", "qatar", "philippines", "malaysia", "thailand",
     "vietnam", "indonesia", "pakistan", "nigeria", "kenya", "morocco", "russia", "ukraine",
     "massachusetts", "new jersey", "california", "pennsylvania", "north carolina", "new york", "illinois",
     "texas", "maryland", "indiana", "connecticut", "ohio", "washington", "colorado", "michigan", "minnesota",
@@ -136,9 +136,9 @@ FORA_EUROPA = [
     "framingham", "lexington, ma", "rahway", "kenilworth", "groton", "kalamazoo", "st. louis", "saint louis",
     "toronto", "montreal", "shanghai", "beijing", "bangalore", "bengaluru", "hyderabad", "mumbai", "tokyo",
     "sydney", "melbourne", "seoul",
-]
-US_ESTADO = re.compile(r",\s*(?:al|ak|az|ar|ca|co|ct|de|fl|ga|hi|id|il|in|ia|ks|ky|la|me|md|ma|mi|mn|ms|mo|mt|"
-                       r"ne|nv|nh|nj|nm|ny|nc|nd|oh|ok|or|pa|ri|sc|sd|tn|tx|ut|vt|va|wa|wv|wi|wy|pr)\b(?:\s|,|$)")
+] + ['alabama', 'alaska', 'arizona', 'arkansas', 'delaware', 'florida', 'georgia, usa', 'hawaii', 'idaho', 'iowa', 'kansas', 'kentucky', 'louisiana', 'maine', 'mississippi', 'missouri', 'montana', 'nebraska', 'nevada', 'new hampshire', 'new mexico', 'north dakota', 'oklahoma', 'oregon', 'rhode island', 'south carolina', 'south dakota', 'tennessee', 'utah', 'vermont', 'virginia', 'west virginia', 'wisconsin', 'wyoming', 'memphis', 'houston', 'dallas', 'chicago', 'philadelphia', 'seattle', 'atlanta', 'denver', 'pittsburgh', 'baltimore', 'st louis', 'research triangle', 'rockville', 'gaithersburg', 'bethesda', 'new haven', 'ann arbor', 'madison, wi', 'nashville']
+US_ESTADO = re.compile(r"(?:,|\s)\s*(?:al|ak|az|ar|ca|co|ct|de|fl|ga|hi|id|il|in|ia|ks|ky|la|me|md|ma|mi|mn|ms|mo|mt|"
+                       r"ne|nv|nh|nj|nm|ny|nc|nd|oh|ok|or|pa|ri|sc|sd|tn|tx|ut|vt|va|wa|wv|wi|wy|pr)(?:\s+\d{5})?\s*$")
 
 ISO_ALIAS = {"UK": "GB", "EL": "GR"}
 
@@ -159,6 +159,26 @@ def detetar_pais(local, codigo_hint=None):
     t = norm(local)
     if not t:
         return "?", True
+    iso3 = {"prt": "PT", "esp": "ES", "irl": "IE", "gbr": "GB", "fra": "FR", "deu": "DE", "nld": "NL", "bel": "BE",
+            "lux": "LU", "che": "CH", "aut": "AT", "ita": "IT", "dnk": "DK", "swe": "SE", "nor": "NO", "fin": "FI",
+            "pol": "PL", "cze": "CZ", "svk": "SK", "hun": "HU", "svn": "SI", "hrv": "HR", "rou": "RO", "bgr": "BG",
+            "grc": "GR", "cyp": "CY", "mlt": "MT", "est": "EE", "lva": "LV", "ltu": "LT", "srb": "RS", "isl": "IS"}
+    fora3 = {"usa", "can", "bra", "mex", "ind", "chn", "jpn", "kor", "sgp", "aus", "arg", "col", "chl", "zaf", "isr",
+             "tur", "are", "sau", "twn", "hkg", "phl", "mys", "tha", "vnm", "idn", "per", "pri", "cri", "egy"}
+    fora2 = {"us", "ca", "br", "mx", "in", "cn", "jp", "kr", "sg", "au", "nz", "za", "il", "tr", "ae", "sa", "qa",
+             "tw", "hk", "ar", "cl", "co", "pe", "pr", "cr", "ph", "my", "th", "vn", "id", "eg"}
+    for m3 in re.findall(r"(?:^|[(;|]\s*)([a-z]{3})(?:\s*-|\))", t):
+        if m3 in iso3:
+            return iso3[m3], True
+        if m3 in fora3:
+            return None, False
+    m2 = re.search(r",\s*([a-z]{2})\s*$", t)
+    if m2:
+        c = ISO_ALIAS.get(m2.group(1).upper(), m2.group(1).upper())
+        if c in PAISES:
+            return c, True
+        if m2.group(1) in fora2:
+            return None, False
     # códigos tipo "PT-Loures" (iCIMS) ou "..., PT"
     m = re.match(r"^([a-z]{2})-", t)
     if m:
