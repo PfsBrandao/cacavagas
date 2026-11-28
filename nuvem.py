@@ -311,16 +311,25 @@ def enviar(assunto, corpo_html):
     msg.attach(MIMEText(html, "html", "utf-8"))
     for t in range(4):
         try:
+            passo = "ligar"
             if t % 2 == 0:
                 with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=60) as s:
+                    passo = "apresentar"
+                    s.ehlo()
+                    passo = "login"
                     s.login(EMAIL, GMAIL_PASS)
+                    passo = "enviar"
                     s.sendmail(EMAIL, [EMAIL], msg.as_string())
             else:
                 with smtplib.SMTP("smtp.gmail.com", 587, timeout=60) as s:
+                    passo = "apresentar"
                     s.ehlo()
+                    passo = "starttls"
                     s.starttls()
                     s.ehlo()
+                    passo = "login"
                     s.login(EMAIL, GMAIL_PASS)
+                    passo = "enviar"
                     s.sendmail(EMAIL, [EMAIL], msg.as_string())
             log("email enviado: " + assunto)
             return True
@@ -329,7 +338,7 @@ def enviar(assunto, corpo_html):
             ERROS.append(("email", "o Gmail recusou o login"))
             return False
         except Exception as e:  # noqa
-            log(f"falha a enviar email ({type(e).__name__}: {e})")
+            log(f"falha a enviar email no passo '{passo}' ({type(e).__name__}: {e})")
             time.sleep(8)
     return False
 
