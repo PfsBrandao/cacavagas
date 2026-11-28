@@ -491,6 +491,26 @@ def icims_buscar(emp, perfil, log, parar):
     return vagas
 
 
+# ======================================================================= regras dos sites (robots.txt)
+_ROBOTS = {}
+
+
+def permitido(url):
+    """respeita o robots.txt de cada site: se proibir programas nesta página, não se pesquisa"""
+    from urllib.robotparser import RobotFileParser
+    p = urlparse(url)
+    base = f"{p.scheme}://{p.netloc}"
+    if base not in _ROBOTS:
+        rp = RobotFileParser()
+        try:
+            r = sessao().get(base + "/robots.txt", timeout=15)
+            rp.parse(r.text.splitlines() if r.status_code == 200 else [])
+        except requests.RequestException:
+            rp.parse([])
+        _ROBOTS[base] = rp
+    return _ROBOTS[base].can_fetch("*", url)
+
+
 # ======================================================================= PÁGINA GENÉRICA
 def pagina_buscar(emp, perfil, log, parar):
     """lê uma página de resultados (com {termo} no link) e apanha os links cujo texto parece uma vaga"""
@@ -503,6 +523,8 @@ def pagina_buscar(emp, perfil, log, parar):
         if parar.is_set():
             return []
         url = modelo.replace("{termo}", quote_plus(termo))
+        if emp.get("respeitar_robots", True) and not permitido(url):
+            raise ErroFonte("as regras do site (robots.txt) não permitem pesquisa automática")
         r = GET(url)
         ultima_pagina = r
         if r.status_code != 200:

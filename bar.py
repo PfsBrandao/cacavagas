@@ -27,6 +27,18 @@ CONCELHOS_METRO = ["porto", "matosinhos", "maia", "vila nova de gaia", "gaia", "
                    "campanha", "aldoar", "foz do douro", "nevogilde", "miragaia", "se", "sao nicolau", "vitoria",
                    "azurara", "aveleda", "mindelo", "vilar do pinheiro", "modivas", "argivai", "amorim", "beiriz"]
 TERMOS_PESQUISA = ["barman", "bartender", "chefe de bar", "empregado de bar", "bar manager", "cocktail"]
+TERMOS_OLX = TERMOS_PESQUISA + ["bar", "mesa e bar", "empregada de bar", "barmaid", "rooftop", "discoteca"]
+# outros sites (agregadores e portais), lidos de forma genérica; o robô respeita o robots.txt de cada um
+SITES = [
+    {"nome": "Careerjet", "url": "https://www.careerjet.pt/procurar/empregos?s={termo}&l=Porto"},
+    {"nome": "Talent.com", "url": "https://pt.talent.com/jobs?k={termo}&l=Porto"},
+    {"nome": "Jora", "url": "https://pt.jora.com/j?q={termo}&l=Porto"},
+    {"nome": "Jooble (site)", "url": "https://pt.jooble.org/SearchResult?ukw={termo}&rgns=Porto"},
+    {"nome": "Expresso Emprego", "url": "https://expressoemprego.pt/pesquisa?q={termo}&local=porto"},
+    {"nome": "Bons Empregos", "url": "https://www.bonsempregos.com/pesquisa?q={termo}&local=porto"},
+    {"nome": "Sapo Emprego", "url": "https://emprego.sapo.pt/offers?pesquisa={termo}&local=porto"},
+    {"nome": "Hosco", "url": "https://www.hosco.com/en/jobs?keywords={termo}&locations=Porto"},
+]
 TITULOS = ["barman", "barmaid", "bartender", "bar tender", "empregado de bar", "empregada de bar", "empregado(a) de bar",
            "chefe de bar", "head bartender", "bar manager", "gerente de bar", "mixologist", "mixologista", "cocktail",
            "cocktails", "barback", "bar back", "bar"]
@@ -177,16 +189,21 @@ def metro_mais_perto(local, geo, lista):
 # ------------------------------------------------------------------ OLX
 def olx_buscar(log, parar):
     vagas = {}
-    for termo in TERMOS_PESQUISA:
+    for termo, pagina in [(t, p) for t in TERMOS_OLX for p in (1, 2)]:
         if parar.is_set():
             break
-        url = f"https://www.olx.pt/emprego/q-{quote_plus(termo).replace('+', '-')}/?search%5Bregion_id%5D=13"
+        url = f"https://www.olx.pt/emprego/q-{quote_plus(termo).replace('+', '-')}/?search%5Bregion_id%5D=13" + \
+              (f"&page={pagina}" if pagina > 1 else "")
         r = S.GET(url, tentativas=2)
         if r.status_code != 200:
+            if pagina > 1:
+                continue
             raise S.ErroFonte(f"OLX respondeu {r.status_code}")
         ads = _olx_estado(r.text)
         if ads is None:  # sem dados estruturados: ler os cartões
             ads = _olx_cartoes(r.text, r.url)
+        if pagina > 1 and not ads:
+            continue
         for a in ads:
             if a["url"] in vagas or not titulo_bar(a["titulo"]):
                 continue
@@ -244,8 +261,11 @@ def _olx_cartoes(html, base):
 # ------------------------------------------------------------------ pesquisa completa
 def pesquisar(config, log, parar):
     perfil_li = {"termos_titulo": TITULOS, "excluir_titulo": [], "termos_pesquisa_portais": TERMOS_PESQUISA,
-                 "termos_pesquisa_pt": [], "termos_pesquisa_es": [], "linkedin_locais": ["Porto, Portugal"],
-                 "linkedin_paginas": 1, "linkedin_detalhes": 15, "dias_maximos": 30}
+                 "termos_pesquisa_pt": [], "termos_pesquisa_es": [],
+                 "linkedin_locais": ["Porto, Portugal", "Vila Nova de Gaia, Portugal", "Matosinhos, Portugal"],
+                 "linkedin_paginas": 2, "linkedin_detalhes": 25, "dias_maximos": 30}
+    perfil_sites = {"termos_titulo": TITULOS, "excluir_titulo": [x for x in EXCLUIR if len(x) > 3],
+                    "termos_bar": ["barman", "bartender", "empregado de bar", "chefe de bar"]}
     vagas, erros = [], []
     for nome, fn in (("OLX", lambda: olx_buscar(log, parar)),
                      ("LinkedIn (bar)", lambda: S.linkedin_buscar({}, perfil_li, log, parar))):
@@ -256,6 +276,18 @@ def pesquisar(config, log, parar):
         except Exception as e:  # noqa
             log(f"✗ {nome}: {e}")
             erros.append((nome, str(e)[:150]))
+    for site in SITES:
+        if parar.is_set():
+            break
+        emp = {"nome": site["nome"], "fonte": site["nome"], "tipo": "pagina", "url": site["url"], "termos": "termos_bar",
+               "pais": "PT"}
+        try:
+            v = S.pagina_buscar(emp, perfil_sites, log, parar)
+            v = [x for x in v if titulo_bar(x["titulo"])]
+            log(f"✓ {site['nome']}: {len(v)}")
+            vagas += v
+        except Exception as e:  # noqa
+            log(f"✗ {site['nome']}: {str(e)[:150]}")
     return vagas, erros
 
 
