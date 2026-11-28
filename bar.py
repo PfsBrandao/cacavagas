@@ -77,19 +77,27 @@ def estacoes(config, log):
             return c["estacoes"]
     except Exception:
         pass
-    q = ('[out:json][timeout:60];(node["railway"="station"]["network"~"Metro do Porto",i](40.9,-8.9,41.5,-8.4);'
-         'node["railway"="halt"]["network"~"Metro do Porto",i](40.9,-8.9,41.5,-8.4);'
-         'node["public_transport"="station"]["network"~"Metro do Porto",i](40.9,-8.9,41.5,-8.4););out;')
+    bb = "(40.95,-8.85,41.45,-8.45)"
+    q = ("[out:json][timeout:90];("
+         f'node["station"="light_rail"]{bb};node["station"="subway"]{bb};'
+         f'node["railway"~"^(station|halt|stop)$"]["operator"~"Metro do Porto",i]{bb};'
+         f'node["railway"~"^(station|halt|stop)$"]["network"~"Metro do Porto",i]{bb};'
+         f'node["public_transport"~"^(station|stop_position)$"]["light_rail"="yes"]{bb};'
+         ");out;")
     try:
         r = S.POST("https://overpass-api.de/api/interpreter", data={"data": q}, tentativas=2, timeout=90)
+        if r.status_code != 200:
+            log(f"   Metro: OpenStreetMap respondeu {r.status_code}: {r.text[:120]}")
         els = (r.json() or {}).get("elements", []) if r.status_code == 200 else []
         lista = {}
         for e in els:
             nome = (e.get("tags") or {}).get("name")
-            if nome and "lat" in e:
-                lista[nome] = (nome, e["lat"], e["lon"])
+            tags = e.get("tags") or {}
+            if tags.get("railway") == "tram_stop" or "lat" not in e or not nome:
+                continue
+            lista.setdefault(nome, (nome, e["lat"], e["lon"]))
         lista = list(lista.values())
-        if len(lista) > 40:
+        if len(lista) > 30:
             config("metro_estacoes", json.dumps({"t": time.time(), "estacoes": lista}, ensure_ascii=False))
             log(f"   Metro: {len(lista)} estações carregadas do OpenStreetMap")
             return lista
@@ -242,7 +250,7 @@ def pesquisar(config, log, parar):
 def classificar(v, geo, lista):
     """nível 'perfeita' (concelho com metro e, se houver morada, perto de uma estação) ou 'descartada'"""
     local = v.get("local") or ""
-    f = {"verificado": bool(v.get("descricao")), "setor": "Bar / hotelaria"}
+    f = {"verificado": bool(v.get("descricao")), "setor": "Bar / hotelaria", "metro_verif": bool(lista)}
     motivos, partes = [], [("Ponto de partida", 60)]
     if not concelho_com_metro(local):
         motivos.append("fora dos concelhos com metro")

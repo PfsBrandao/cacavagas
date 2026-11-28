@@ -501,6 +501,22 @@ def correr_bar(conhecidas, hoje):
     primeira = not config("bar_inicializado")
     lista = B.estacoes(config, log)
     geo = B.Geo(config, log)
+    if lista:  # vagas de bar já guardadas antes de haver lista de estações: reavaliar
+        rever = [r for r in conhecidas.values() if r.get("categoria") == "bar"
+                 and not (r.get("flags") or {}).get("metro_verif") and r.get("estado") not in ("guardada", "candidatei")]
+        itens = []
+        for r in rever:
+            v = {"titulo": r["titulo"] or "", "local": r.get("local") or "", "publicado": "", "descricao": ""}
+            B.classificar(v, geo, lista)
+            v["flags"]["verificado"] = (r.get("flags") or {}).get("verificado", False)
+            for k in ("horario",):
+                if (r.get("flags") or {}).get(k):
+                    v["flags"][k] = r["flags"][k]
+            itens.append({"id": r["id"], "flags": v["flags"], "pontuacao": v["pontuacao"], "nivel": v["nivel"]})
+        for i in range(0, len(itens), 50):
+            rpc("robo_atualizar_class", itens=itens[i:i + 50])
+        if itens:
+            log(f"Bar: {len(itens)} vagas reavaliadas com a distância ao metro")
     vagas, erros = B.pesquisar(config, log, PARAR)
     ERROS.extend(erros)
     tocar, novas = set(), {}
