@@ -527,6 +527,9 @@ def correr_bar(conhecidas, hoje):
             continue
         if vid in novas:
             continue
+        pais, eu = F.detetar_pais(v.get("local") or "")
+        if pais not in ("PT", "?"):
+            continue  # vagas de bar fora de Portugal (alguns sites ignoram o filtro de cidade)
         B.classificar(v, geo, lista)
         novas[vid] = {"id": vid, "fonte": v["fonte"], "empresa": v["empresa"], "titulo": v["titulo"],
                       "local": (v["local"] or "")[:300], "pais": "PT", "url": v["url"], "publicado": v.get("publicado") or "",

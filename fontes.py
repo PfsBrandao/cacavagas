@@ -549,6 +549,13 @@ def pagina_buscar(emp, perfil, log, parar):
             bloco = a.find_parent(["li", "article", "tr"]) or a.find_parent("div")
             contexto = bloco.get_text(" | ", strip=True)[:400] if bloco else ""
             achados[href] = (titulo, contexto)
+        # vagas em dados estruturados da página
+        for tit, u, loc, empresa_json, data_json in _vagas_em_json(r.text, r.url):
+            if u in achados or not F.titulo_corresponde(tit, perfil):
+                continue
+            if emp.get("padrao_link") and not re.search(emp["padrao_link"], u):
+                continue
+            achados[u] = (tit, " | ".join(x for x in [empresa_json, loc, str(data_json)[:25]] if x))
     if not achados and ultima_pagina is not None:
         # diagnóstico: o que há na página quando não se encontra nenhuma vaga
         sp = BeautifulSoup(ultima_pagina.text, "html.parser")
@@ -596,6 +603,55 @@ def pagina_buscar(emp, perfil, log, parar):
         if v["europa"]:
             vagas.append(v)
     return vagas
+
+
+def _vagas_em_json(html, base):
+    """muitos sites trazem as vagas em dados estruturados (JSON-LD, __NEXT_DATA__, estado da app) e não em links"""
+    achados = []
+    blocos = re.findall(r'<script[^>]+type="application/(?:ld\+)?json"[^>]*>(.*?)</script>', html, re.S | re.I)
+    blocos += re.findall(r'<script[^>]*id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S | re.I)
+    vistos = set()
+
+    def texto_local(x):
+        if isinstance(x, str):
+            return x
+        if isinstance(x, dict):
+            ad = x.get("address") if isinstance(x.get("address"), dict) else x
+            return ", ".join(str(ad.get(k)) for k in ("addressLocality", "city", "cityName", "name", "addressRegion",
+                                                       "region", "addressCountry", "country") if isinstance(ad.get(k), str))
+        if isinstance(x, list) and x:
+            return texto_local(x[0])
+        return ""
+
+    def andar(o, prof=0):
+        if prof > 12 or len(achados) > 400:
+            return
+        if isinstance(o, dict):
+            tit = o.get("title") or o.get("jobTitle") or (o.get("name") if "JobPosting" in str(o.get("@type")) else None)
+            url = o.get("url") or o.get("link") or o.get("jobUrl") or o.get("applyUrl") or o.get("href")
+            if isinstance(tit, str) and isinstance(url, str) and 4 <= len(tit) <= 160 and not url.startswith("#"):
+                u = urljoin(base, url)
+                if u not in vistos and u.rstrip("/") != base.rstrip("/"):
+                    vistos.add(u)
+                    loc = texto_local(o.get("jobLocation") or o.get("location") or o.get("formattedLocation")
+                                      or o.get("city") or o.get("locationName") or "")
+                    emp = o.get("hiringOrganization") or o.get("company") or o.get("companyName") or ""
+                    if isinstance(emp, dict):
+                        emp = emp.get("name", "")
+                    achados.append((F.strip_html(tit), u, loc if isinstance(loc, str) else "",
+                                    emp if isinstance(emp, str) else "",
+                                    o.get("datePosted") or o.get("date") or o.get("publishedAt") or ""))
+            for v in o.values():
+                andar(v, prof + 1)
+        elif isinstance(o, list):
+            for v in o:
+                andar(v, prof + 1)
+    for b in blocos:
+        try:
+            andar(json.loads(b.strip()))
+        except Exception:
+            continue
+    return achados
 
 
 def _jsonld(html, v):
