@@ -485,27 +485,35 @@ def titulo_corresponde(titulo, perfil):
 
 
 def pontuar(vaga, perfil):
+    """devolve a pontuação e guarda em vaga['_encaixe'] a explicação de cada parcela"""
     t = norm(vaga.get("titulo", ""))
-    p = 50
-    if any(contem_termo(t, x) for x in perfil.get("termos_fortes", [])):
-        p += 20
-    p += 8 * sum(1 for x in perfil.get("bonificar_titulo", []) if contem_termo(t, x))
-    p -= 15 * sum(1 for x in perfil.get("penalizar_titulo", []) if contem_termo(t, x))
+    partes = [("Ponto de partida", 50)]
+    forte = [x for x in perfil.get("termos_fortes", []) if contem_termo(t, x)]
+    if forte:
+        partes.append((f"Título muito próximo do teu perfil ({forte[0]})", 20))
+    bonus = [x for x in perfil.get("bonificar_titulo", []) if contem_termo(t, x)]
+    if bonus:
+        partes.append(("Nível de entrada no título (" + ", ".join(bonus[:3]) + ")", 8 * len(bonus)))
+    penal = [x for x in perfil.get("penalizar_titulo", []) if contem_termo(t, x)]
+    if penal:
+        partes.append(("Cargo mais sénior (" + ", ".join(penal[:3]) + ")", -15 * len(penal)))
     if vaga.get("pais") in perfil.get("paises_preferidos", []):
-        p += 6
+        partes.append(("País preferido", 6))
     f = vaga.get("flags", {})
     if f.get("phd") == "preferencial":
-        p -= 10
+        partes.append(("PhD é vantagem", -10))
     if any(v == "preferencial" for v in f.get("linguas", {}).values()):
-        p -= 5
+        partes.append(("Outra língua é vantagem", -5))
     pub = vaga.get("publicado")
     if pub:
         try:
             idade = (date.today() - date.fromisoformat(pub)).days
-            p += max(0, 10 - idade // 3)
+            if max(0, 10 - idade // 3):
+                partes.append((f"Publicada há {idade} dias", max(0, 10 - idade // 3)))
         except Exception:
             pass
-    return max(0, min(100, p))
+    vaga["_encaixe"] = partes
+    return max(0, min(100, sum(p for _, p in partes)))
 
 
 def analisar(vaga, perfil):
@@ -639,14 +647,21 @@ def classificar(vaga, perfil):
     f["anos"] = anos_pedidos(desc) if desc else None
     comp = competencias(desc + " " + vaga.get("titulo", ""), perfil.get("competencias_cv", []))
     f["competencias"] = comp
-    p = vaga.get("pontuacao", 50) + min(20, 4 * len(comp))
+    partes = list(vaga.pop("_encaixe", []) or [("Ponto de partida", 50)])
+    if comp:
+        partes.append((f"{len(comp)} técnicas do teu CV no anúncio", min(20, 4 * len(comp))))
     if f["relocalizacao"] == "sim":
-        p += 10
+        partes.append(("Oferece ajuda à relocalização", 10))
     if f["anos"] and f["anos"] >= int(perfil.get("anos_max", 5)):
-        p -= 15
+        partes.append((f"Pede {f['anos']}+ anos de experiência", -15))
     if f["gmp"] == "preferencial":
-        p -= 5
-    vaga["pontuacao"] = max(0, min(100, p))
+        partes.append(("Experiência GMP é vantagem", -5))
+    total = sum(p for _, p in partes)
+    if total > 100:
+        partes.append(("Encaixe máximo é 100", 100 - total))
+    elif total < 0:
+        partes.append(("Encaixe mínimo é 0", -total))
+    vaga["pontuacao"] = max(0, min(100, total))
 
     motivos = []
     if f.get("carro"):
@@ -665,7 +680,9 @@ def classificar(vaga, perfil):
 
     if motivos:
         nivel = "descartada"
-        vaga["pontuacao"] = min(vaga["pontuacao"], 25)  # fora dos teus filtros: não pode ter encaixe alto
+        if vaga["pontuacao"] > 25:  # fora dos teus filtros: não pode ter encaixe alto
+            partes.append(("Fora dos teus filtros: limite de 25", 25 - vaga["pontuacao"]))
+            vaga["pontuacao"] = 25
     elif pede_phd:
         nivel = "phd"       # só aparece na página se ligares "mostrar vagas que pedem PhD"; não manda email
     elif pais == "PT":
@@ -679,4 +696,5 @@ def classificar(vaga, perfil):
     else:
         nivel = "boa"
     vaga["nivel"] = nivel
+    f["encaixe"] = [[texto, pontos] for texto, pontos in partes if pontos]
     return vaga

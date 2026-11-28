@@ -133,6 +133,43 @@ button,select,input{font:inherit;color:inherit}
 .vazio b{color:var(--tinta)}
 .mais{display:flex;margin:14px auto}
 
+/* ---------- porquê este encaixe */
+.encaixe{cursor:pointer;border-radius:10px;padding:2px 4px;border:0;background:none;font:inherit;color:inherit}
+.encaixe:hover{background:var(--fundo)}
+.porque{display:none;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--uv-claro);font-size:13.5px}
+.porque.aberto{display:block}
+.porque h4{margin:0 0 6px;font-size:13.5px;color:var(--uv)}
+.porque table{width:100%;border-collapse:collapse}
+.porque td{padding:2px 0;vertical-align:top}
+.porque td:last-child{text-align:right;font-weight:600;white-space:nowrap;padding-left:12px}
+.porque .neg{color:var(--vermelho)}
+.porque tr.total td{border-top:1px solid #CFC6F5;padding-top:5px;font-weight:700}
+
+/* ---------- candidaturas: cromatograma das fases */
+.croma-cand{background:var(--tinta);color:#fff;border-radius:18px;padding:16px 16px 12px;margin:4px 0 16px;position:relative}
+.croma-cand h3{margin:0 0 2px;font-size:15px;font-weight:600}
+.croma-cand p{margin:0;font-size:12.5px;color:#A9C0C2}
+.croma-cand .area-graf{position:relative;margin-top:8px}
+.croma-cand svg{display:block;width:100%;height:120px;overflow:visible}
+.croma-cand .rotulos{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px}
+.croma-cand .rotulos button{background:none;border:0;color:#C9D6D7;font-size:12px;line-height:1.25;padding:4px 2px;border-radius:8px;cursor:pointer;text-align:center}
+.croma-cand .rotulos button b{display:block;font-size:17px;color:#fff}
+.croma-cand .rotulos button[aria-pressed=true]{background:rgba(156,140,255,.22);color:#fff}
+.fases{display:flex;gap:4px;margin-top:9px;flex-wrap:wrap}
+.fases button{border:1px solid var(--linha);background:var(--papel);border-radius:20px;padding:4px 10px;font-size:13px;cursor:pointer}
+.fases button[aria-pressed=true]{background:var(--uv);border-color:var(--uv);color:#fff}
+.fases button.rej[aria-pressed=true]{background:var(--vermelho);border-color:var(--vermelho)}
+.percurso{font-size:12.5px;color:var(--cinza);margin-top:6px}
+
+/* ---------- gestos (telemóvel) */
+.vaga{touch-action:pan-y}
+.vaga.a-deslizar{transition:none}
+.vaga.solta{transition:transform .22s ease,opacity .22s ease}
+.vaga[data-gesto]::after{position:absolute;top:50%;transform:translateY(-50%);font-weight:700;font-size:14px;padding:6px 10px;border-radius:10px;pointer-events:none}
+.vaga[data-gesto=guardar]{box-shadow:inset 6px 0 0 var(--uv)}
+.vaga[data-gesto=guardar]::after{content:"★ Guardar";right:14px;background:var(--uv-claro);color:var(--uv)}
+.vaga[data-gesto=esconder]::after{content:"Esconder ✕";left:22px;background:var(--vermelho-claro);color:var(--vermelho)}
+
 /* ---------- mais sites */
 .sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
 .sites a{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--papel);border:1px solid var(--linha);border-radius:12px;padding:11px 13px;text-decoration:none;font-size:14.5px;min-height:46px}
@@ -295,7 +332,11 @@ button,select,input{font:inherit;color:inherit}
   </section>
 
   <section id="p-guardadas" class="oculto pagina-larga"><div class="cabeca-lista"><h2>Guardadas</h2></div><div id="listaGuard"></div></section>
-  <section id="p-candidaturas" class="oculto pagina-larga"><div class="cabeca-lista"><h2>Candidaturas</h2></div><div id="listaCand"></div></section>
+  <section id="p-candidaturas" class="oculto pagina-larga">
+    <div class="cabeca-lista"><h2>Candidaturas</h2><button class="ligacao oculto" id="limparFase" onclick="escolherFase(null)">Ver todas</button></div>
+    <div class="croma-cand" id="cromaCand"></div>
+    <div id="listaCand"></div>
+  </section>
   <section id="p-sites" class="oculto pagina-larga">
     <div class="cabeca-lista"><h2>Mais sites</h2></div>
     <p class="texto-ajuda">Estes sites não permitem pesquisa automática. Cada ligação abre lá a pesquisa pelo termo que escolheres.</p>
@@ -319,7 +360,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>(s??'').toString().replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const ico=n=>`<svg><use href="#i-${n}"/></svg>`;
-function avisar(t){const e=$('aviso');e.textContent=t;e.classList.add('v');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('v'),2800)}
+function avisar(t){const e=$('aviso');e.textContent=t;e.classList.add('v');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('v'),Math.max(2800,t.length*55))}
 function guardarLocal(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}
 function lerLocal(k){try{return localStorage.getItem(k)}catch(e){return null}}
 
@@ -345,7 +386,7 @@ async function carregar(){
     try{const u=JSON.parse(d.ultima||'null');if(u){const h=u.quando;$('estadoPesquisa').innerHTML=`Última pesquisa <b>${h.slice(8,10)}/${h.slice(5,7)} às ${h.slice(11,16)}</b><br>${u.novas} ${u.novas===1?'vaga nova':'vagas novas'}`}}catch(e){}
     const setores=[...new Set(VAGAS.map(v=>(v.flags||{}).setor||'Outros'))].sort();
     const fs=$('fSetor'),a=fs.value;fs.innerHTML='<option value="">Todos os setores</option>'+setores.map(s=>`<option>${esc(s)}</option>`).join('');fs.value=a;
-    montarPaises();render();setTimeout(()=>$('croma').classList.remove('anima'),2500)
+    montarPaises();render();dicaGestos();setTimeout(()=>$('croma').classList.remove('anima'),2500)
   }catch(e){if(CHAVE)avisar('Não foi possível carregar as vagas. Verifica a ligação à internet.')}}
 
 /* ---------- navegação */
@@ -458,11 +499,11 @@ function cartao(v,modo){
     ?`<button class="btn" onclick="estado('${v.id}','guardada')">Voltar a guardadas</button>`
     :`<button class="btn ${guard?'ativo':''}" onclick="estado('${v.id}','${guard?'vista':'guardada'}')" aria-pressed="${guard}" aria-label="${guard?'Guardada':'Guardar'}" title="${guard?'Retirar das guardadas':'Guardar'}">${ico(guard?'estrela-cheia':'estrela')}<span class="txt-guardar">${guard?'Guardada':'Guardar'}</span></button>
       <button class="btn" onclick="estado('${v.id}','candidatei')">${ico('enviado')}Candidatei-me</button>`;
-  return `<article class="vaga ${v.nivel}">
+  return `<article class="vaga ${v.nivel}" data-id="${v.id}" data-modo="${modo}">
     <div class="vaga-topo">
       ${v.estado==='nova'?'<span class="nova-ponto" title="Ainda não vista"></span>':''}
       <h3><a href="${esc(v.url)}" target="_blank" rel="noopener" onclick="vista('${v.id}')">${esc(v.titulo)}</a></h3>
-      <div class="encaixe" title="Encaixe com o teu perfil, de 0 a 100"><b>${v.pontuacao}</b><small>encaixe</small></div>
+      <button class="encaixe" onclick="porque(this)" title="Porquê este encaixe?" aria-label="Encaixe ${v.pontuacao} de 100. Ver porquê"><b>${v.pontuacao}</b><small>encaixe ⓘ</small></button>
     </div>
     <div class="empresa">${esc(v.empresa||'Empresa não indicada')}</div>
     <div class="onde"><span>${ico('pino')}${esc(local||'Local por confirmar')}</span><span>${ico('cal')}${quando}</span></div>
@@ -473,6 +514,8 @@ function cartao(v,modo){
       <button class="btn so-icone" onclick="detalhe('${v.id}',this)" title="Ler o anúncio aqui" aria-label="Ler o anúncio">${ico('texto')}<span class="txt-longo">Ler anúncio</span></button>
       ${modo!=='cand'?`<button class="btn so-icone" onclick="estado('${v.id}','escondida')" title="Esconder esta vaga" aria-label="Esconder esta vaga">${ico('fechar')}</button>`:''}
     </div>
+    <div class="porque">${porqueHTML(v)}</div>
+    ${modo==='cand'?fasesHTML(v):''}
     <div class="anuncio"></div>
   </article>`}
 
@@ -495,13 +538,73 @@ function render(){
   $('lista').innerHTML=h;
   const gu=VAGAS.filter(v=>v.estado==='guardada').sort((a,b)=>(b.publicado||'').localeCompare(a.publicado||''));
   const ca=VAGAS.filter(v=>v.estado==='candidatei').sort((a,b)=>(b.data_candidatura||'').localeCompare(a.data_candidatura||''));
+  cromaCandidaturas(ca);const caF=FASE?ca.filter(v=>faseDe(v)===FASE):ca;
   $('nGuard').textContent=gu.length||'';$('nCand').textContent=ca.length||'';
   $('listaGuard').innerHTML=gu.length?gu.map(v=>cartao(v,'g')).join(''):'<div class="vazio"><b>Ainda não guardaste vagas.</b><br>Toca em Guardar numa vaga para a encontrares aqui.</div>';
-  $('listaCand').innerHTML=ca.length?ca.map(v=>cartao(v,'cand')).join(''):'<div class="vazio"><b>Sem candidaturas registadas.</b><br>Quando te candidatares, toca em Candidatei-me para acompanhares aqui.</div>'}
+  $('listaCand').innerHTML=caF.length?caF.map(v=>cartao(v,'cand')).join(''):ca.length?'<div class="vazio">Nenhuma candidatura nesta fase.</div>':'<div class="vazio"><b>Sem candidaturas registadas.</b><br>Quando te candidatares, toca em Candidatei-me para acompanhares aqui.</div>'}
 
 const sincroTexto=(a,b)=>$(a).addEventListener('input',()=>{$(b).value=$(a).value;LIMITE=200;render()});
 sincroTexto('fTexto','fTextoTel');sincroTexto('fTextoTel','fTexto');
 ['fPub','fOrdem','fReloc','fNovas','fSemData','fPhd','fSetor'].forEach(id=>$(id).addEventListener('change',()=>{if(id==='fPub')DIA=null;LIMITE=200;render()}));
+
+/* ---------- porquê este encaixe */
+function porqueHTML(v){
+  const e=(v.flags||{}).encaixe;
+  if(!e||!e.length)return '<h4>Porquê este encaixe?</h4>A explicação fica disponível depois da próxima pesquisa.';
+  return `<h4>Porquê ${v.pontuacao} de encaixe?</h4><table>${e.map(([t,p])=>`<tr><td>${esc(t)}</td><td class="${p<0?'neg':''}">${p>0?'+':''}${p}</td></tr>`).join('')}
+    <tr class="total"><td>Encaixe</td><td>${v.pontuacao}</td></tr></table>`}
+function porque(b){b.closest('.vaga').querySelector('.porque').classList.toggle('aberto')}
+
+/* ---------- candidaturas: fases e cromatograma */
+const FASES=[['enviada','Enviada'],['resposta','Resposta'],['entrevista','Entrevista'],['proposta','Proposta'],['rejeitada','Rejeitada ou sem resposta']];
+let FASE=null;
+function faseDe(v){const f=v.fase||'enviada';const d=dias(v.data_candidatura||'');return f==='enviada'&&d!==null&&d>30?'rejeitada':f}
+function fasesHTML(v){
+  const atual=v.fase||'enviada',fs=v.fases||{};
+  const percurso=FASES.filter(([k])=>fs[k]).map(([k,n])=>`${k==='rejeitada'?'Rejeitada':n} a ${dmy(fs[k])}`).join(' → ');
+  const sem=faseDe(v)==='rejeitada'&&atual==='enviada'?' · sem resposta há mais de 30 dias':'';
+  return `<div class="fases" role="group" aria-label="Fase da candidatura">${FASES.map(([k,n])=>`<button class="${k==='rejeitada'?'rej':''}" aria-pressed="${atual===k}" onclick="mudarFase('${v.id}','${k}')">${k==='rejeitada'?'Rejeitada':n}</button>`).join('')}</div>
+    <div class="percurso">${percurso||'Enviada'}${sem}</div>`}
+async function mudarFase(id,f){
+  try{await rpc('pagina_fase',{p_id:id,p_fase:f});const v=VAGAS.find(x=>x.id===id);if(v){v.fase=f;v.fases=Object.assign({},v.fases||{},{[f]:HOJE})}render();
+    avisar({resposta:'Resposta registada',entrevista:'Entrevista registada. Boa sorte!',proposta:'Proposta registada. Parabéns!',rejeitada:'Registada como rejeitada',enviada:'Voltou a enviada'}[f])}
+  catch(e){avisar('Não foi possível guardar a fase. Tenta de novo.')}}
+function escolherFase(f){FASE=(f===FASE)?null:f;render()}
+function cromaCandidaturas(ca){
+  const W=1000,H=100,base=H-10,topo=12,cont={};FASES.forEach(([k])=>cont[k]=0);ca.forEach(v=>cont[faseDe(v)]++);
+  const max=Math.max(1,...Object.values(cont)),pos=[100,300,500,700,900],sig=34;
+  const pts=[];for(let px=0;px<=W;px+=5){let y=0;FASES.forEach(([k],i)=>{if(!cont[k])return;const dx=px-pos[i];y+=cont[k]/max*(base-topo)*Math.exp(-(dx*dx)/(2*sig*sig))});pts.push([px,base-y])}
+  const linha='M'+pts.map(([x,y],i)=>x+','+(y-(y>base-1?Math.sin(i*1.3)*.6:0)).toFixed(1)).join(' L');
+  const fill=FASES.map(([k],i)=>FASE===k?`<rect x="${pos[i]-100}" y="0" width="200" height="${base}" fill="rgba(156,140,255,.18)"/>`:'').join('');
+  const env=ca.length,entr=ca.filter(v=>['entrevista','proposta'].includes(faseDe(v))).length;
+  $('cromaCand').innerHTML=`<h3>${env} ${env===1?'candidatura':'candidaturas'}</h3><p>${env?`${Math.round(100*entr/env)}% chegaram a entrevista ou proposta · toca numa fase para filtrar`:'Quando te candidatares a uma vaga, aparece aqui.'}</p>
+   <div class="area-graf"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="gradCand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9C8CFF" stop-opacity=".45"/><stop offset="1" stop-color="#9C8CFF" stop-opacity="0"/></linearGradient></defs>
+    ${fill}<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="#3B5559" vector-effect="non-scaling-stroke"/>
+    <path d="${linha} L${W},${base} L0,${base} Z" fill="url(#gradCand)"/>
+    <path d="${linha}" fill="none" stroke="#9C8CFF" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg></div>
+   <div class="rotulos">${FASES.map(([k,n])=>`<button aria-pressed="${FASE===k}" onclick="escolherFase('${k}')"><b>${cont[k]}</b>${n}</button>`).join('')}</div>`;
+  $('limparFase').classList.toggle('oculto',FASE===null)}
+
+/* ---------- gestos: deslizar para a direita guarda, para a esquerda esconde */
+(function(){
+  let c=null,x0=0,y0=0,dx=0,horiz=null;
+  const lista=$('lista');
+  lista.addEventListener('touchstart',e=>{const v=e.target.closest('.vaga');if(!v||e.target.closest('button,a,input,.anuncio'))return;
+    c=v;x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;horiz=null},{passive:true});
+  lista.addEventListener('touchmove',e=>{if(!c)return;const t=e.touches[0];dx=t.clientX-x0;const dy=t.clientY-y0;
+    if(horiz===null&&(Math.abs(dx)>10||Math.abs(dy)>10))horiz=Math.abs(dx)>Math.abs(dy)*1.3;
+    if(!horiz)return;c.classList.add('a-deslizar');c.style.transform=`translateX(${dx}px)`;
+    c.dataset.gesto=dx>60?'guardar':dx<-60?'esconder':'';if(!c.dataset.gesto)delete c.dataset.gesto},{passive:true});
+  const fim=()=>{if(!c)return;const v=c,id=v.dataset.id,g=v.dataset.gesto;c=null;v.classList.remove('a-deslizar');v.classList.add('solta');
+    if(horiz&&g==='esconder'&&dx<-90){v.style.transform='translateX(-110%)';v.style.opacity='0';setTimeout(()=>estado(id,'escondida'),200)}
+    else{v.style.transform='';delete v.dataset.gesto;
+      if(horiz&&g==='guardar'&&dx>90){const x=VAGAS.find(q=>q.id===id);estado(id,x&&x.estado==='guardada'?'vista':'guardada')}}
+    setTimeout(()=>v.classList.remove('solta'),250)};
+  lista.addEventListener('touchend',fim);lista.addEventListener('touchcancel',fim);
+})();
+function dicaGestos(){if(innerWidth>760||lerLocal('cv_dica_gestos'))return;guardarLocal('cv_dica_gestos','1');
+  setTimeout(()=>avisar('Dica: desliza uma vaga para a direita para a guardar, ou para a esquerda para a esconder.'),1500)}
 
 /* ---------- ações */
 async function estado(id,e){

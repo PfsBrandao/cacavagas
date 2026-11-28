@@ -252,6 +252,39 @@ def verificar_abertas(conhecidas, tocadas):
     return len(fechar)
 
 
+def reclassificar_se_preciso(perfil):
+    """se o perfil ou as regras mudaram, volta a classificar todas as vagas guardadas"""
+    import hashlib
+    h = hashlib.sha1()
+    for nome in ("filtros.py", "perfil.json"):
+        h.update(open(os.path.join(PASTA, nome), "rb").read())
+    versao = h.hexdigest()[:12]
+    if config("versao_regras") == versao:
+        return
+    log("As regras mudaram: a reclassificar as vagas guardadas…")
+    depois, total = "", 0
+    while True:
+        lote = rpc("robo_para_reclassificar", depois=depois, limite=100) or []
+        if not lote:
+            break
+        itens = []
+        for r in lote:
+            antigo = r.get("flags") or {}
+            v = {"titulo": r["titulo"] or "", "descricao": r.get("descricao") or "", "pais": r.get("pais"),
+                 "publicado": r.get("publicado") or "", "aberta": 1}
+            F.classificar(v, perfil)
+            for k in ("prazo", "setor"):
+                if antigo.get(k) and not v["flags"].get(k):
+                    v["flags"][k] = antigo[k]
+            itens.append({"id": r["id"], "flags": v["flags"], "pontuacao": v["pontuacao"], "nivel": v["nivel"]})
+        for i in range(0, len(itens), 50):
+            rpc("robo_atualizar_class", itens=itens[i:i + 50])
+        total += len(itens)
+        depois = lote[-1]["id"]
+    config("versao_regras", versao)
+    log(f"{total} vagas reclassificadas.")
+
+
 # ===================================================================== email
 PAISES = F.NOMES_PAISES
 
@@ -484,6 +517,7 @@ def main():
     S.CONHECIDOS.update(set(conhecidas) - set(reler))
     global RELER
     RELER = set(reler)
+    reclassificar_se_preciso(perfil)
     primeira_vez = not config("inicializado")
     log(f"{len(conhecidas)} vagas já conhecidas. Primeira execução: {primeira_vez}")
 
