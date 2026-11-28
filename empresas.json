@@ -296,19 +296,6 @@
   "confirmado": true
  },
  {
-  "nome": "Net-Empregos (portal PT)",
-  "tipo": "netempregos",
-  "fonte": "Net-Empregos",
-  "termos": "termos_pesquisa_pt",
-  "url": "https://www.net-empregos.com/pesquisa-empregos.asp?chaves={termo}&cidade=&categoria=0&zona=0&tipo=0",
-  "local_padrao": "Portugal",
-  "pais": "PT",
-  "ativo": true,
-  "setor": "Portal de emprego",
-  "confirmado": true,
-  "padrao_link": "net-empregos\\.com/\\d{5,}/|^/\\d{5,}/"
- },
- {
   "nome": "Bial",
   "tipo": "link",
   "ativo": true,
