@@ -665,6 +665,7 @@ def classificar(vaga, perfil):
 
     if motivos:
         nivel = "descartada"
+        vaga["pontuacao"] = min(vaga["pontuacao"], 25)  # fora dos teus filtros: não pode ter encaixe alto
     elif pede_phd:
         nivel = "phd"       # só aparece na página se ligares "mostrar vagas que pedem PhD"; não manda email
     elif pais == "PT":
