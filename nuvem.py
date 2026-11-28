@@ -37,8 +37,9 @@ PASTA = os.path.dirname(os.path.abspath(__file__))
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://bqzinbtdophiyveftctd.supabase.co")
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "sb_publishable_U1h4r5oKYummaZyHI29Jkw_nxH4ETK9")
 CHAVE = os.environ.get("CHAVE", "")
-EMAIL = os.environ.get("EMAIL", "pedrofsbrandao@gmail.com")
-GMAIL_PASS = os.environ.get("GMAIL_APP_PASSWORD", "").replace(" ", "")
+EMAIL = "".join((os.environ.get("EMAIL") or "pedrofsbrandao@gmail.com").split())
+GMAIL_PASS = "".join(os.environ.get("GMAIL_APP_PASSWORD", "").split())
+CHAVE = "".join(os.environ.get("CHAVE", "").split())
 PAGINA = os.environ.get("PAGINA_URL", "")
 LISBOA = ZoneInfo("Europe/Lisbon")
 HORA_RESUMO = int(os.environ.get("HORA_RESUMO", "8"))
@@ -112,7 +113,8 @@ def pesquisar(perfil, empresas):
         try:
             return emp, emp, fn(emp, perfil, log, PARAR), None
         except Exception as e:  # noqa
-            if emp["tipo"] == "workday" and "429" not in str(e) and not PARAR.is_set():
+            if emp["tipo"] == "workday" and "429" not in str(e) and not isinstance(e, S.WorkdayBloqueado) \
+                    and not PARAR.is_set():
                 c = S.workday_descobrir(emp, log)
                 if c and (c["site"] != emp["site"] or c["wd"] != emp["wd"]):
                     try:
@@ -142,8 +144,9 @@ def pesquisar(perfil, empresas):
             if erro:
                 log(f"✗ {orig['nome']}: {erro}")
                 ERROS.append((orig["nome"], erro[:200]))
-                f = falhas.get(orig["nome"], {"n": 0})
-                falhas[orig["nome"]] = {"n": f["n"] + 1, "ultima": hoje.isoformat(), "erro": erro[:150]}
+                if "429" not in erro and "bloquear" not in erro:
+                    f = falhas.get(orig["nome"], {"n": 0})
+                    falhas[orig["nome"]] = {"n": f["n"] + 1, "ultima": hoje.isoformat(), "erro": erro[:150]}
             else:
                 log(f"✓ {orig['nome']}: {len(vagas)}")
                 falhas.pop(orig["nome"], None)
@@ -292,6 +295,11 @@ def enviar(assunto, corpo_html):
     if not GMAIL_PASS:
         log("(sem GMAIL_APP_PASSWORD: email não enviado) " + assunto)
         return False
+    if len(GMAIL_PASS) != 16 or not GMAIL_PASS.isalpha():
+        log(f"Atenção: a palavra-passe de aplicação devia ter 16 letras; o segredo tem {len(GMAIL_PASS)} caracteres "
+            f"({'só letras' if GMAIL_PASS.isalpha() else 'com caracteres que não são letras'}).")
+    if "@" not in EMAIL:
+        log("Atenção: o segredo EMAIL não parece um endereço de email.")
     msg = MIMEMultipart("alternative")
     msg["Subject"] = assunto
     msg["From"] = f"CaçaVagas <{EMAIL}>"
@@ -433,16 +441,17 @@ def main():
     if primeira_vez:
         config("inicializado", hoje)
         config("ultimo_resumo", hoje)
-        enviar("✅ CaçaVagas ligado",
+    if not config("boas_vindas"):
+        total = len(conhecidas) + len(novas)
+        if enviar("✅ CaçaVagas ligado",
                f"<h2 style='font-size:18px'>O CaçaVagas está a funcionar</h2>"
-               f"<p>Na primeira pesquisa encontrei <b>{len(novas)}</b> vagas: <b>{niveis['perfeita']}</b> perfeitas, "
-               f"{niveis['boa']} boas, {niveis['phd']} que pedem PhD (vês na página ligando essa opção) e "
-               f"{niveis['descartada']} descartadas pelos teus filtros.</p>"
+               f"<p>Já tenho <b>{total}</b> vagas guardadas. Abre a página para as veres, ordenadas por data de publicação.</p>"
                f"<p>A partir de agora, de hora a hora:</p><ul>"
                f"<li><b>Email imediato</b> quando surgir uma vaga nova em Portugal, ou fora de Portugal com ajuda à relocalização;</li>"
                f"<li><b>Resumo diário</b> por volta das {HORA_RESUMO}h com as outras vagas boas.</li></ul>"
-               + (("<p style='color:#a8322d'>Fontes com problemas: " + escape(", ".join(n for n, _ in ERROS)) + "</p>") if ERROS else ""))
-    else:
+               + (("<p style='color:#a8322d'>Fontes com problemas: " + escape(", ".join(n for n, _ in ERROS)) + "</p>") if ERROS else "")):
+            config("boas_vindas", hoje)
+    if not primeira_vez:
         email_imediato()
         if agora.hour >= HORA_RESUMO and config("ultimo_resumo") != hoje:
             conhecidas = {r["id"]: r for r in (rpc("robo_conhecidas") or [])}

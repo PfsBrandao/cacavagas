@@ -372,5 +372,11 @@
   "research associate",
   "research technician",
   "technical officer"
- ]
+ ],
+ "termos_pesquisa_workday": [
+  "analytical",
+  "chemist",
+  "QC analyst"
+ ],
+ "max_por_termo_workday": 20
 }

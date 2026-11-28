@@ -66,6 +66,11 @@ def sessao():
 
 _TRAVAO = threading.Lock()
 _ULTIMO = {"t": 0.0}
+WD_BLOQUEIOS = {"seguidos": 0}
+
+
+class WorkdayBloqueado(ErroFonte):
+    pass
 
 
 def _travar(url):
@@ -73,7 +78,9 @@ def _travar(url):
     if "myworkdayjobs.com" not in url:
         return
     with _TRAVAO:
-        espera = _ULTIMO["t"] + 0.65 - time.time()
+        if WD_BLOQUEIOS["seguidos"] >= 4:
+            raise WorkdayBloqueado("o Workday está a bloquear pedidos (429); tenta na próxima hora")
+        espera = _ULTIMO["t"] + 2.0 - time.time()
         if espera > 0:
             time.sleep(espera)
         _ULTIMO["t"] = time.time()
@@ -83,15 +90,19 @@ def pedido(metodo, url, tentativas=3, **kw):
     kw.setdefault("timeout", TIMEOUT)
     ultimo = None
     wd = "myworkdayjobs.com" in url
-    for i in range(tentativas + (2 if wd else 0)):
+    for i in range(2 if wd else tentativas):
         try:
             _travar(url)
             r = sessao().request(metodo, url, **kw)
+            if wd:
+                WD_BLOQUEIOS["seguidos"] = WD_BLOQUEIOS["seguidos"] + 1 if r.status_code == 429 else 0
             if r.status_code in (429, 502, 503, 504):
                 ultimo = r
-                time.sleep((15 if wd else 4) * (i + 1))
+                time.sleep((30 if wd else 4) * (i + 1))
                 continue
             return r
+        except WorkdayBloqueado:
+            raise
         except requests.RequestException as e:
             ultimo = e
             time.sleep(2 * (i + 1))
@@ -184,8 +195,8 @@ def workday_buscar(emp, perfil, log, parar):
     base = _wd_base(emp)
     encontrados = {}
     falhas = 0
-    for termo in termos(perfil, "termos_pesquisa_empresas"):
-        for offset in range(0, perfil.get("max_por_termo_empresa", 60), 20):
+    for termo in termos(perfil, "termos_pesquisa_workday") or termos(perfil, "termos_pesquisa_empresas"):
+        for offset in range(0, perfil.get("max_por_termo_workday", 20), 20):
             if parar.is_set():
                 return []
             r = POST(api + "/jobs", json={"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": termo})
