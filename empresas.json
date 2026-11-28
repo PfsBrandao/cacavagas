@@ -5,7 +5,9 @@
   "tenant": "novartis",
   "wd": "wd3",
   "site": "Novartis_Careers",
-  "ativo": true
+  "ativo": true,
+  "setor": "Farmacêutica",
+  "confirmado": true
  },
  {
   "nome": "Sandoz",
@@ -13,7 +15,9 @@
   "tenant": "sandoz",
   "wd": "wd3",
   "site": "Sandoz_Careers",
-  "ativo": true
+  "ativo": true,
+  "setor": "Farmacêutica",
+  "confirmado": false
  },
  {
   "nome": "GSK",
@@ -21,7 +25,9 @@
   "tenant": "gsk",
   "wd": "wd5",
   "site": "GSKCareers",
-  "ativo": true
+  "ativo": true,
+  "setor": "Farmacêutica",
+  "confirmado": true
  },
  {
   "nome": "AstraZeneca",
@@ -29,7 +35,9 @@
   "tenant": "astrazeneca",
   "wd": "wd3",
   "site": "Careers",
-  "ativo": true
+  "ativo": true,
+  "setor": "Farmacêutica",
+  "confirmado": true
  },
  {
   "nome": "Pfizer",
@@ -37,7 +45,9 @@
   "tenant": "pfizer",
   "wd": "wd1",
   "site": "PfizerCareers",
-  "ativo": true
+  "ativo": true,
+  "setor": "Farmacêutica",
+  "confirmado": true
  },
  {
   "nome": "Thermo Fisher Scientific (inclui Patheon/PPD)",
@@ -45,7 +55,9 @@
   "tenant": "thermofisher",
   "wd": "wd5",
   "site": "ThermoFisherCareers",
-  "ativo": true
+  "ativo": true,
+  "setor": "Instrumentação / CDMO",
+  "confirmado": true
  },
  {
   "nome": "Roche",
@@ -53,7 +65,9 @@
   "tenant": "roche",
   "wd": "wd3",
   "site": "roche-ext",
-  "ativo": true
+  "ativo": true,
+  "setor": "Farmacêutica",
+  "confirmado": true
  },
  {
   "nome": "Lonza",
@@ -61,7 +75,9 @@
   "tenant": "lonza",
   "wd": "wd3",
   "site": "Lonza_Careers",
-  "ativo": true
+  "ativo": true,
+  "setor": "CDMO / CRO",
+  "confirmado": true
  },
  {
   "nome": "Johnson & Johnson",
@@ -69,7 +85,9 @@
   "tenant": "jj",
   "wd": "wd5",
   "site": "JJ",
-  "ativo": true
+  "ativo": true,
+  "setor": "Farmacêutica",
+  "confirmado": true
  },
  {
   "nome": "Takeda",
@@ -77,7 +95,9 @@
   "tenant": "takeda",
   "wd": "wd3",
   "site": "External",
-  "ativo": true
+  "ativo": true,
+  "setor": "Farmacêutica",
+  "confirmado": false
  },
  {
   "nome": "Bristol Myers Squibb",
@@ -85,7 +105,9 @@
   "tenant": "bristolmyerssquibb",
   "wd": "wd5",
   "site": "BMS",
-  "ativo": true
+  "ativo": true,
+  "setor": "Farmacêutica",
+  "confirmado": false
  },
  {
   "nome": "MSD (Merck Sharp & Dohme)",
@@ -93,7 +115,9 @@
   "tenant": "msd",
   "wd": "wd5",
   "site": "SearchJobs",
-  "ativo": true
+  "ativo": true,
+  "setor": "Farmacêutica",
+  "confirmado": false
  },
  {
   "nome": "Eli Lilly",
@@ -101,7 +125,9 @@
   "tenant": "lilly",
   "wd": "wd5",
   "site": "LLY",
-  "ativo": true
+  "ativo": true,
+  "setor": "Farmacêutica",
+  "confirmado": false
  },
  {
   "nome": "Boehringer Ingelheim",
@@ -109,7 +135,9 @@
   "tenant": "boehringer",
   "wd": "wd3",
   "site": "BI",
-  "ativo": true
+  "ativo": true,
+  "setor": "Farmacêutica",
+  "confirmado": false
  },
  {
   "nome": "Teva",
@@ -117,7 +145,9 @@
   "tenant": "teva",
   "wd": "wd3",
   "site": "TEVA",
-  "ativo": true
+  "ativo": true,
+  "setor": "Farmacêutica",
+  "confirmado": false
  },
  {
   "nome": "Organon",
@@ -125,7 +155,9 @@
   "tenant": "organon",
   "wd": "wd5",
   "site": "organoncareers",
-  "ativo": true
+  "ativo": true,
+  "setor": "Farmacêutica",
+  "confirmado": false
  },
  {
   "nome": "Abbott",
@@ -133,7 +165,9 @@
   "tenant": "abbott",
   "wd": "wd5",
   "site": "abbottcareers",
-  "ativo": true
+  "ativo": true,
+  "setor": "Farmacêutica",
+  "confirmado": false
  },
  {
   "nome": "Zoetis",
@@ -141,7 +175,9 @@
   "tenant": "zoetis",
   "wd": "wd5",
   "site": "zoetis",
-  "ativo": true
+  "ativo": true,
+  "setor": "Saúde animal",
+  "confirmado": false
  },
  {
   "nome": "Gilead",
@@ -149,7 +185,9 @@
   "tenant": "gilead",
   "wd": "wd1",
   "site": "gileadcareers",
-  "ativo": true
+  "ativo": true,
+  "setor": "Farmacêutica",
+  "confirmado": false
  },
  {
   "nome": "Amgen",
@@ -157,7 +195,9 @@
   "tenant": "amgen",
   "wd": "wd1",
   "site": "Careers",
-  "ativo": true
+  "ativo": true,
+  "setor": "Farmacêutica",
+  "confirmado": false
  },
  {
   "nome": "Moderna",
@@ -165,7 +205,9 @@
   "tenant": "modernatx",
   "wd": "wd1",
   "site": "M_tx",
-  "ativo": true
+  "ativo": true,
+  "setor": "Farmacêutica",
+  "confirmado": false
  },
  {
   "nome": "Viatris",
@@ -173,7 +215,9 @@
   "tenant": "viatris",
   "wd": "wd5",
   "site": "Careers",
-  "ativo": true
+  "ativo": true,
+  "setor": "Farmacêutica",
+  "confirmado": false
  },
  {
   "nome": "IQVIA",
@@ -181,7 +225,9 @@
   "tenant": "iqvia",
   "wd": "wd1",
   "site": "IQVIA",
-  "ativo": true
+  "ativo": true,
+  "setor": "CDMO / CRO",
+  "confirmado": false
  },
  {
   "nome": "ICON plc",
@@ -189,7 +235,9 @@
   "tenant": "icon",
   "wd": "wd3",
   "site": "broadbean_external",
-  "ativo": true
+  "ativo": true,
+  "setor": "CDMO / CRO",
+  "confirmado": false
  },
  {
   "nome": "Labcorp",
@@ -197,7 +245,9 @@
   "tenant": "labcorp",
   "wd": "wd1",
   "site": "External",
-  "ativo": true
+  "ativo": true,
+  "setor": "CDMO / CRO",
+  "confirmado": false
  },
  {
   "nome": "UCB",
@@ -205,7 +255,9 @@
   "tenant": "ucb",
   "wd": "wd3",
   "site": "UCB",
-  "ativo": true
+  "ativo": true,
+  "setor": "Farmacêutica",
+  "confirmado": false
  },
  {
   "nome": "Bayer",
@@ -213,7 +265,9 @@
   "tenant": "bayer",
   "wd": "wd3",
   "site": "Bayer_Careers",
-  "ativo": true
+  "ativo": true,
+  "setor": "Farmacêutica",
+  "confirmado": false
  },
  {
   "nome": "Charles River Laboratories",
@@ -221,19 +275,25 @@
   "tenant": "crl",
   "wd": "wd5",
   "site": "crl-careers",
-  "ativo": true
+  "ativo": true,
+  "setor": "CDMO / CRO",
+  "confirmado": false
  },
  {
   "nome": "Eurofins",
   "tipo": "smartrecruiters",
   "id": "Eurofins",
-  "ativo": true
+  "ativo": true,
+  "setor": "Laboratórios de análise",
+  "confirmado": true
  },
  {
   "nome": "Hovione",
   "tipo": "icims",
   "host": "en-careers-hovione.icims.com",
-  "ativo": true
+  "ativo": true,
+  "setor": "CDMO / CRO",
+  "confirmado": true
  },
  {
   "nome": "Net-Empregos (portal PT)",
@@ -243,325 +303,835 @@
   "url": "https://www.net-empregos.com/pesquisa-empregos.asp?chaves={termo}&cidade=&categoria=0&zona=0&tipo=0",
   "local_padrao": "Portugal",
   "pais": "PT",
-  "ativo": true
- },
- {
-  "nome": "Sanofi",
-  "tipo": "link",
-  "ativo": true
- },
- {
-  "nome": "Novo Nordisk",
-  "tipo": "link",
-  "ativo": true
- },
- {
-  "nome": "Merck KGaA",
-  "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "setor": "Portal de emprego",
+  "confirmado": true
  },
  {
   "nome": "Bial",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Bluepharma",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Tecnimede",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Medinfar",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Generis",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Atral",
   "tipo": "link",
-  "ativo": true
- },
- {
-  "nome": "Grifols",
-  "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Almirall",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Esteve",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Ferrer",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Laboratorios Rovi",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Faes Farma",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "PharmaMar",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Reig Jofre",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Servier",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Ipsen",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Pierre Fabre",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Chiesi",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Menarini",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Recordati",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Zambon",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Gedeon Richter",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Krka",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Polpharma",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Orion Pharma",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Lundbeck",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "LEO Pharma",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Ferring",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Octapharma",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Siegfried",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Recipharm",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Fresenius Kabi",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Catalent",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Corden Pharma",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Cambrex",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Olon",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Fareva",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Delpharm",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Aenova",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Vetter",
   "tipo": "link",
-  "ativo": true
- },
- {
-  "nome": "Sartorius",
-  "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "SGS",
   "tipo": "link",
-  "ativo": true
- },
- {
-  "nome": "Intertek",
-  "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "ALS Global",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Bureau Veritas",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Mérieux NutriSciences",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Element Materials Technology",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Synlab",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "BioNTech",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "CSL Behring",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Biogen",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Astellas",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Daiichi Sankyo",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Galderma",
   "tipo": "link",
-  "ativo": true
- },
- {
-  "nome": "Haleon",
-  "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Perrigo",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Stada",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Hikma",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Accord Healthcare",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Zentiva",
   "tipo": "link",
-  "ativo": true
+  "ativo": true,
+  "confirmado": false
  },
  {
   "nome": "Medochemie",
+  "tipo": "link",
+  "ativo": true,
+  "confirmado": false
+ },
+ {
+  "nome": "Dow",
+  "tipo": "workday",
+  "tenant": "dow",
+  "wd": "wd1",
+  "site": "ExternalCareers",
+  "setor": "Química",
+  "ativo": true,
+  "confirmado": false
+ },
+ {
+  "nome": "Croda",
+  "tipo": "workday",
+  "tenant": "croda",
+  "wd": "wd3",
+  "site": "Croda",
+  "setor": "Química",
+  "ativo": true,
+  "confirmado": false
+ },
+ {
+  "nome": "Merck KGaA",
+  "tipo": "workday",
+  "tenant": "merckgroup",
+  "wd": "wd3",
+  "site": "MerckGroup",
+  "setor": "Farmacêutica / Química",
+  "ativo": true,
+  "confirmado": false
+ },
+ {
+  "nome": "Novo Nordisk",
+  "tipo": "workday",
+  "tenant": "novonordisk",
+  "wd": "wd3",
+  "site": "Novo_Nordisk",
+  "setor": "Farmacêutica",
+  "ativo": true,
+  "confirmado": false
+ },
+ {
+  "nome": "Haleon",
+  "tipo": "workday",
+  "tenant": "haleon",
+  "wd": "wd3",
+  "site": "Haleon_Careers",
+  "setor": "Bens de consumo / Saúde",
+  "ativo": true,
+  "confirmado": false
+ },
+ {
+  "nome": "Grifols",
+  "tipo": "workday",
+  "tenant": "grifols",
+  "wd": "wd3",
+  "site": "Grifols",
+  "setor": "Farmacêutica",
+  "ativo": true,
+  "confirmado": false
+ },
+ {
+  "nome": "Syngenta",
+  "tipo": "workday",
+  "tenant": "syngenta",
+  "wd": "wd3",
+  "site": "Syngenta",
+  "setor": "Agroquímica",
+  "ativo": true,
+  "confirmado": false
+ },
+ {
+  "nome": "Corteva",
+  "tipo": "workday",
+  "tenant": "corteva",
+  "wd": "wd5",
+  "site": "Corteva",
+  "setor": "Agroquímica",
+  "ativo": true,
+  "confirmado": false
+ },
+ {
+  "nome": "Unilever",
+  "tipo": "workday",
+  "tenant": "unilever",
+  "wd": "wd3",
+  "site": "Unilever_Experienced_Professionals",
+  "setor": "Bens de consumo",
+  "ativo": true,
+  "confirmado": false
+ },
+ {
+  "nome": "Danone",
+  "tipo": "workday",
+  "tenant": "danone",
+  "wd": "wd3",
+  "site": "Danone",
+  "setor": "Alimentar",
+  "ativo": true,
+  "confirmado": false
+ },
+ {
+  "nome": "Kerry",
+  "tipo": "workday",
+  "tenant": "kerry",
+  "wd": "wd3",
+  "site": "Kerry",
+  "setor": "Alimentar",
+  "ativo": true,
+  "confirmado": false
+ },
+ {
+  "nome": "Agilent",
+  "tipo": "workday",
+  "tenant": "agilent",
+  "wd": "wd5",
+  "site": "Agilent_Careers",
+  "setor": "Instrumentação",
+  "ativo": true,
+  "confirmado": false
+ },
+ {
+  "nome": "Waters",
+  "tipo": "workday",
+  "tenant": "waters",
+  "wd": "wd5",
+  "site": "External",
+  "setor": "Instrumentação",
+  "ativo": true,
+  "confirmado": false
+ },
+ {
+  "nome": "Danaher (Sciex, Cytiva, Beckman, Leica…)",
+  "tipo": "workday",
+  "tenant": "danaher",
+  "wd": "wd1",
+  "site": "DanaherJobs",
+  "setor": "Instrumentação",
+  "ativo": true,
+  "confirmado": false
+ },
+ {
+  "nome": "Bruker",
+  "tipo": "workday",
+  "tenant": "bruker",
+  "wd": "wd3",
+  "site": "bruker",
+  "setor": "Instrumentação",
+  "ativo": true,
+  "confirmado": false
+ },
+ {
+  "nome": "Sartorius",
+  "tipo": "workday",
+  "tenant": "sartorius",
+  "wd": "wd3",
+  "site": "Sartorius",
+  "setor": "Instrumentação",
+  "ativo": true,
+  "confirmado": false
+ },
+ {
+  "nome": "Intertek",
+  "tipo": "workday",
+  "tenant": "intertek",
+  "wd": "wd3",
+  "site": "Intertek",
+  "setor": "Laboratórios de análise",
+  "ativo": true,
+  "confirmado": false
+ },
+ {
+  "nome": "Revvity",
+  "tipo": "workday",
+  "tenant": "revvity",
+  "wd": "wd5",
+  "site": "Revvity",
+  "setor": "Instrumentação",
+  "ativo": true,
+  "confirmado": false
+ },
+ {
+  "nome": "Syensqo (Solvay)",
+  "tipo": "pagina",
+  "url": "https://careers.solvay.com/search/?q={termo}",
+  "setor": "Química",
+  "ativo": true,
+  "confirmado": true
+ },
+ {
+  "nome": "Givaudan",
+  "tipo": "pagina",
+  "url": "https://jobs.givaudan.com/search/?q={termo}",
+  "setor": "Aromas / Alimentar",
+  "ativo": true,
+  "confirmado": true
+ },
+ {
+  "nome": "BASF",
+  "tipo": "pagina",
+  "url": "https://jobs.basf.com/search/?q={termo}",
+  "setor": "Química",
+  "ativo": true,
+  "confirmado": false
+ },
+ {
+  "nome": "Sanofi",
+  "tipo": "pagina",
+  "url": "https://jobs.sanofi.com/en/search-jobs/{termo}",
+  "setor": "Farmacêutica",
+  "ativo": true,
+  "confirmado": true
+ },
+ {
+  "nome": "Fraunhofer",
+  "tipo": "pagina",
+  "url": "https://jobs.fraunhofer.de/search/?q={termo}",
+  "setor": "Investigação / Academia",
+  "ativo": true,
+  "confirmado": true,
+  "pais": "DE"
+ },
+ {
+  "nome": "EPFL",
+  "tipo": "pagina",
+  "url": "https://careers.epfl.ch/search/?q={termo}",
+  "setor": "Investigação / Academia",
+  "ativo": true,
+  "confirmado": false,
+  "pais": "CH"
+ },
+ {
+  "nome": "AcademicTransfer (universidades NL)",
+  "tipo": "pagina",
+  "url": "https://www.academictransfer.com/en/jobs/?q={termo}",
+  "setor": "Investigação / Academia",
+  "ativo": true,
+  "confirmado": true,
+  "fonte": "AcademicTransfer",
+  "termos": "termos_pesquisa_portais",
+  "pais": "NL"
+ },
+ {
+  "nome": "Nature Careers",
+  "tipo": "pagina",
+  "url": "https://www.nature.com/naturecareers/jobs/search?keywords={termo}",
+  "setor": "Investigação / Academia",
+  "ativo": true,
+  "confirmado": true,
+  "fonte": "Nature Careers",
+  "termos": "termos_pesquisa_portais"
+ },
+ {
+  "nome": "New Scientist Jobs",
+  "tipo": "pagina",
+  "url": "https://jobs.newscientist.com/searchjobs/?Keywords={termo}",
+  "setor": "Investigação / Academia",
+  "ativo": true,
+  "confirmado": false,
+  "fonte": "New Scientist Jobs",
+  "termos": "termos_pesquisa_portais"
+ },
+ {
+  "nome": "L'Oréal",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Henkel",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Evonik",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Covestro",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Clariant",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Arkema",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "DSM-Firmenich",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Nestlé",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Beiersdorf",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Shimadzu",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Mettler-Toledo",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Galp",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Repsol",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Cepsa (Moeve)",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Bondalti",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "CUF (químicos)",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "The Navigator Company",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Sovena",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Sogrape",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Corticeira Amorim",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Águas de Portugal",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Nova Delta",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Frulact",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "INL – Laboratório Ibérico de Nanotecnologia",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "INSA – Instituto Ricardo Jorge",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "INIAV",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "LNEG",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "ASAE (laboratório)",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "JRC – Comissão Europeia",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "EFSA",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "EMBL",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Max Planck Society",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Helmholtz",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "CNRS",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "CSIC",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "ETH Zürich",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "KU Leuven",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Wageningen University",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "DTU",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Universidade do Porto",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Universidade de Aveiro",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Universidade de Lisboa",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Universidade NOVA de Lisboa",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Universidade de Coimbra",
+  "tipo": "link",
+  "ativo": true
+ },
+ {
+  "nome": "Universidade do Minho",
   "tipo": "link",
   "ativo": true
  }

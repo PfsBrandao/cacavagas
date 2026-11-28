@@ -458,7 +458,8 @@ def parse_data(valor):
 # ---------------------------------------------------------------- TÍTULO / PONTUAÇÃO
 def titulo_corresponde(titulo, perfil):
     t = norm(titulo)
-    if any(contem_termo(t, x) for x in perfil.get("excluir_titulo", [])):
+    permitido = any(contem_termo(t, x) for x in perfil.get("permitir_titulo", []))
+    if not permitido and any(contem_termo(t, x) for x in perfil.get("excluir_titulo", [])):
         return False
     return any(contem_termo(t, x) for x in perfil.get("termos_titulo", []))
 
@@ -638,12 +639,14 @@ def classificar(vaga, perfil):
         motivos.append("sem relocalização")
     if pais == "GB" and f["visto"] == "nao":
         motivos.append("Reino Unido sem patrocínio de visto")
-    if f.get("phd") == "obrigatório" and re.search(r"post-?doc|postdoctoral", norm(vaga.get("titulo", ""))):
-        motivos.append("pós-doc")
     f["motivos_descartada"] = motivos
+    pede_phd = f.get("phd") == "obrigatório" or bool(
+        re.search(r"post-?doc|postdoctoral|research fellow|lecturer|assistant professor", norm(vaga.get("titulo", ""))))
 
     if motivos:
         nivel = "descartada"
+    elif pede_phd:
+        nivel = "phd"       # só aparece na página se ligares "mostrar vagas que pedem PhD"; não manda email
     elif pais == "PT":
         nivel = "perfeita"  # em Portugal: manda todas
     elif not f.get("verificado"):

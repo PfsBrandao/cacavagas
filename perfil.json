@@ -46,7 +46,29 @@
   "residue",
   "contaminants",
   "lc-ms",
-  "nmr"
+  "nmr",
+  "researcher",
+  "research assistant",
+  "research associate",
+  "research technician",
+  "investigador",
+  "investigadora",
+  "bolseiro",
+  "bolseira",
+  "bolsa de investigacao",
+  "tecnico superior",
+  "technical officer",
+  "postdoc",
+  "postdoctoral",
+  "research fellow",
+  "scientific officer",
+  "applications scientist",
+  "application scientist",
+  "application specialist",
+  "r&d",
+  "formulation",
+  "quality analyst",
+  "lab specialist"
  ],
  "termos_fortes": [
   "analytical chemist",
@@ -86,9 +108,6 @@
   "manager",
   "gestor",
   "principal",
-  "postdoc",
-  "post-doc",
-  "postdoctoral",
   "intern",
   "internship",
   "estagio",
@@ -154,7 +173,9 @@
   "phd candidate",
   "doctoral candidate",
   "doctoral researcher",
-  "doktorand"
+  "doktorand",
+  "application specialist sales",
+  "sales application"
  ],
  "bonificar_titulo": [
   "junior",
@@ -325,5 +346,12 @@
  ],
  "anos_max": 5,
  "pontuacao_minima_perfeita": 55,
- "aceitar_gmp": false
+ "aceitar_gmp": false,
+ "permitir_titulo": [
+  "laboratory manager",
+  "lab manager",
+  "research associate",
+  "research technician",
+  "technical officer"
+ ]
 }

@@ -6,6 +6,8 @@ Procura vagas de Química Analítica na Europa de hora a hora, sem precisar de P
 - **Dados:** guardados no Supabase, só acessíveis com a chave (segredo `CHAVE`).
 - **Email imediato:** vagas ⭐ perfeitas — todas as de Portugal, e as de fora de Portugal com ajuda à relocalização (no Reino Unido também tem de patrocinar visto).
 - **Resumo diário (~8h):** as restantes vagas boas e os problemas com as fontes.
+- **Vagas que pedem PhD:** ficam escondidas e sem email; aparecem na página com a opção "mostrar vagas que pedem PhD".
+- **Fontes:** portais de carreiras de ~58 empresas e instituições (farmacêutica, química, alimentar, instrumentação, laboratórios, investigação), LinkedIn, AcademicTransfer, Nature Careers, jobRxiv, Net-Empregos. As fontes que falham 3 vezes seguidas ficam em pausa 7 dias e aparecem no resumo diário.
 - **Página:** `docs/index.html`, publicada pelo GitHub Pages em `https://<utilizador>.github.io/cacavagas/`.
 
 ## Configuração (uma vez)

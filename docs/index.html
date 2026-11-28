@@ -60,6 +60,8 @@ button.on{background:var(--acc2);border-color:var(--acc);color:var(--acc)}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#123c35;color:#fff;padding:9px 15px;border-radius:8px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%}
 .toast.v{opacity:1}
 #maisF{display:none}
+.lsites{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:7px}
+.lsites a{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 11px;color:var(--ink);text-decoration:none;font-size:13.5px}
 @media (max-width:640px){#fTexto{width:100%}.filtros{gap:8px}#maisF{display:inline-block}.extraF{display:none!important}.filtros.aberto .extraF{display:flex!important}}
 </style>
 </head>
@@ -76,6 +78,7 @@ button.on{background:var(--acc2);border-color:var(--acc);color:var(--acc)}
   <a data-p="vagas" class="ativo">Vagas <span class="n" id="nVagas">0</span></a>
   <a data-p="guardadas">Guardadas <span class="n" id="nGuard">0</span></a>
   <a data-p="candidaturas">Candidaturas <span class="n" id="nCand">0</span></a>
+  <a data-p="sites">Mais sites</a>
 </nav>
 <main>
   <section id="p-vagas">
@@ -93,6 +96,8 @@ button.on{background:var(--acc2);border-color:var(--acc);color:var(--acc)}
       <label class="extraF">Ordenar
         <select id="fOrdem"><option value="pub">Data de publicação</option><option value="pont">Melhor encaixe</option><option value="visto">Quando apareceu</option></select></label>
       <div class="paisdd extraF" id="paisDD"><button onclick="document.getElementById('paisDD').classList.toggle('aberto')">Países: <span id="paisTxt">todos</span> ▾</button><div class="menu" id="paisMenu"></div></div>
+      <label class="extraF"><input type="checkbox" id="fPhd"> mostrar vagas que pedem PhD</label>
+      <label class="extraF">Setor <select id="fSetor"><option value="">todos</option></select></label>
       <label class="extraF"><input type="checkbox" id="fReloc"> só com relocalização</label>
       <label class="extraF"><input type="checkbox" id="fNovas"> só novas</label>
       <label class="extraF"><input type="checkbox" id="fSemData" checked> incluir sem data</label>
@@ -102,6 +107,12 @@ button.on{background:var(--acc2);border-color:var(--acc);color:var(--acc)}
   </section>
   <section id="p-guardadas" style="display:none"><div id="listaGuard"></div></section>
   <section id="p-candidaturas" style="display:none"><div id="listaCand"></div></section>
+  <section id="p-sites" style="display:none">
+    <div class="filtros"><span class="meta">Sites que não deixam pesquisa automática (abrem a pesquisa no browser). Termo:</span> <select id="termoSites"></select></div>
+    <div id="sitesPortais" class="lsites"></div>
+    <h3 style="font-size:14px;margin:16px 0 8px;color:var(--muted)">Empresas e instituições sem pesquisa automática (abre pesquisa Google das vagas)</h3>
+    <div id="sitesEmp" class="lsites"></div>
+  </section>
 </main>
 </div>
 <div class="toast" id="toast"></div>
@@ -136,12 +147,14 @@ function sair(){guardarLocal('cv_chave',null);CHAVE='';$('app').style.display='n
 async function carregar(){
   try{const d=await rpc('pagina_listar');VAGAS=d.vagas||[];HOJE=d.hoje;
     try{const u=JSON.parse(d.ultima||'null');if(u)$('info').textContent=`Última pesquisa: ${u.quando.slice(8,10)}/${u.quando.slice(5,7)} ${u.quando.slice(11,16)} · ${u.novas} novas`}catch(e){}
+    const setores=[...new Set(VAGAS.map(v=>(v.flags||{}).setor||'Outros / desconhecido'))].sort();
+    const fs=$('fSetor'),at=fs.value;fs.innerHTML='<option value="">todos</option>'+setores.map(s=>`<option>${esc(s)}</option>`).join('');fs.value=at;
     montarPaises();render()}catch(e){if(CHAVE)toast('Erro a carregar: '+e.message.slice(0,80))}}
 
 // ---------------- navegação
 document.querySelectorAll('#nav a').forEach(a=>a.onclick=()=>{
   document.querySelectorAll('#nav a').forEach(x=>x.classList.toggle('ativo',x===a));
-  ['vagas','guardadas','candidaturas'].forEach(p=>$('p-'+p).style.display=p===a.dataset.p?'block':'none')});
+  ['vagas','guardadas','candidaturas','sites'].forEach(p=>$('p-'+p).style.display=p===a.dataset.p?'block':'none')});
 document.querySelectorAll('#segNivel button').forEach(b=>b.onclick=()=>{NIVEL=b.dataset.n;document.querySelectorAll('#segNivel button').forEach(x=>x.classList.toggle('on',x===b));render()});
 
 // ---------------- datas
@@ -168,6 +181,8 @@ function filtrar(){
   let r=VAGAS.filter(v=>v.aberta&&!['escondida','candidatei'].includes(v.estado)).filter(v=>{
     if(NIVEL==='perfeita'&&v.nivel!=='perfeita')return false;
     if(NIVEL==='boa'&&v.nivel==='descartada')return false;
+    if(v.nivel==='phd'&&(!$('fPhd').checked||NIVEL==='perfeita'))return false;
+    if($('fSetor').value&&((v.flags||{}).setor||'Outros / desconhecido')!==$('fSetor').value)return false;
     if(!PAISSEL.has(v.pais||'?'))return false;
     if($('fReloc').checked&&(v.flags||{}).relocalizacao!=='sim')return false;
     if($('fNovas').checked&&v.estado!=='nova')return false;
@@ -187,6 +202,8 @@ function filtrar(){
 function cartao(v,modo){
   const f=v.flags||{},et=[],n=dias(v.publicado),pais=PAISES[v.pais]||'';
   if(v.nivel==='perfeita')et.push('<span class="t star">⭐ perfeita</span>');
+  if(v.nivel==='phd')et.push('<span class="t" style="background:#e8eefc;color:#2b59c3">pede PhD</span>');
+  if(f.setor)et.push(`<span class="t">${esc(f.setor)}</span>`);
   if(v.nivel==='descartada')et.push(`<span class="t b">descartada: ${esc((f.motivos_descartada||[]).join(', '))}</span>`);
   if(v.estado==='nova')et.push('<span class="t new">NOVA</span>');
   if(!v.aberta)et.push(`<span class="t b">FECHADA${v.motivo_fechada?' — '+esc(v.motivo_fechada):''}</span>`);
@@ -194,7 +211,7 @@ function cartao(v,modo){
   if(f.visto==='sim')et.push('<span class="t ok">patrocina visto</span>');
   if(v.pais==='GB'&&f.visto!=='sim')et.push('<span class="t w">visto UK não mencionado</span>');
   if(f.prazo)et.push(`<span class="t w">candidaturas até ${dmy(f.prazo)}</span>`);
-  if(f.phd==='obrigatório')et.push('<span class="t" style="background:#e8eefc;color:#2b59c3">pede PhD — estás a terminar</span>');
+  if(f.phd==='obrigatório'&&v.nivel!=='phd')et.push('<span class="t" style="background:#e8eefc;color:#2b59c3">pede PhD</span>');
   if(f.phd==='preferencial')et.push('<span class="t">PhD é vantagem</span>');
   if(f.anos)et.push(`<span class="t ${f.anos>=5?'w':''}">pede ${f.anos}+ anos</span>`);
   if(f.gmp==='preferencial')et.push('<span class="t w">GMP é vantagem</span>');
@@ -230,7 +247,7 @@ function render(){
   $('listaGuard').innerHTML=gu.length?gu.map(v=>cartao(v,'g')).join(''):'<div class="vazio">Ainda não guardaste vagas (☆ Guardar).</div>';
   $('listaCand').innerHTML=ca.length?ca.map(v=>cartao(v,'cand')).join(''):'<div class="vazio">Quando te candidatares, carrega em <b>Candidatei-me</b>.</div>'}
 
-['fTexto','fPub','fDesde','fOrdem','fReloc','fNovas','fSemData'].forEach(id=>$(id).addEventListener(id==='fTexto'?'input':'change',()=>{if(id==='fPub')$('fDesde').style.display=$('fPub').value==='d'?'':'none';render()}));
+['fTexto','fPub','fDesde','fOrdem','fReloc','fNovas','fSemData','fPhd','fSetor'].forEach(id=>$(id).addEventListener(id==='fTexto'?'input':'change',()=>{if(id==='fPub')$('fDesde').style.display=$('fPub').value==='d'?'':'none';render()}));
 
 async function estado(id,e){try{await rpc('pagina_marcar',{p_id:id,p_estado:e});VAGAS.forEach(v=>{if(v.id===id){v.estado=e;if(e==='candidatei')v.data_candidatura=HOJE}});render();
   toast({guardada:'Guardada',candidatei:'Registada como candidatura',escondida:'Escondida',vista:'Removida das guardadas'}[e]||'OK')}catch(x){toast('Erro: '+x.message.slice(0,60))}}
@@ -239,6 +256,14 @@ async function nota(id,t){await rpc('pagina_marcar',{p_id:id,p_nota:t});const v=
 async function marcarVistas(){await rpc('pagina_vistas');VAGAS.forEach(v=>{if(v.estado==='nova')v.estado='vista'});render()}
 async function detalhe(id,b){const d=b.closest('.vaga').querySelector('.det');const abrir=!d.classList.contains('aberto');d.classList.toggle('aberto',abrir);
   if(!abrir)return;d.textContent='A carregar…';try{d.textContent=(await rpc('pagina_vaga',{p_id:id}))||'(Sem descrição guardada — abre o link.)'}catch(e){d.textContent='Erro a carregar.'}vista(id)}
+let ATALHOS=null;
+async function sites(){
+  if(!ATALHOS){try{ATALHOS=await (await fetch('atalhos.json')).json()}catch(e){return}
+    $('termoSites').innerHTML=ATALHOS.termos.map(t=>`<option>${esc(t)}</option>`).join('');$('termoSites').onchange=sites}
+  const q=encodeURIComponent($('termoSites').value);
+  $('sitesPortais').innerHTML=ATALHOS.portais.map(([n,u])=>`<a target="_blank" href="${esc(u.replace('{q}',q))}">${esc(n)} ↗</a>`).join('');
+  $('sitesEmp').innerHTML=ATALHOS.empresas.map(n=>`<a target="_blank" href="https://www.google.com/search?q=${encodeURIComponent(n+' careers '+decodeURIComponent(q)+' Europe')}">${esc(n)} ↗</a>`).join('')}
+document.querySelector('#nav a[data-p=sites]').addEventListener('click',sites);
 iniciar();
 </script>
 </body>

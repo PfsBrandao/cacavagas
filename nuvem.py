@@ -15,6 +15,7 @@ Variáveis de ambiente (segredos do GitHub):
 """
 import json
 import os
+import re
 import smtplib
 import sys
 import threading
@@ -89,7 +90,20 @@ def carregar():
 def pesquisar(perfil, empresas):
     """devolve (lista de vagas, correções workday)"""
     todas, corrigidas = [], {}
-    emps = [e for e in empresas if e.get("ativo", True) and e["tipo"] in S.BUSCAR_EMPRESA]
+    try:
+        falhas = json.loads(config("falhas") or "{}")
+    except Exception:
+        falhas = {}
+    hoje = date.today()
+
+    def em_pausa(nome):
+        f = falhas.get(nome)
+        return bool(f and f["n"] >= 3 and (hoje - date.fromisoformat(f["ultima"])).days < 7)
+
+    pausadas = [e["nome"] for e in empresas if em_pausa(e["nome"])]
+    if pausadas:
+        log(f"Em pausa (falharam 3 vezes seguidas): {', '.join(pausadas)}")
+    emps = [e for e in empresas if e.get("ativo", True) and e["tipo"] in S.BUSCAR_EMPRESA and not em_pausa(e["nome"])]
     portais = ["linkedin", "jobrxiv"] + (["jooble"] if perfil.get("jooble_chave") else [])
 
     def emp_tarefa(emp):
@@ -127,10 +141,16 @@ def pesquisar(perfil, empresas):
             if erro:
                 log(f"✗ {orig['nome']}: {erro}")
                 ERROS.append((orig["nome"], erro[:200]))
+                f = falhas.get(orig["nome"], {"n": 0})
+                falhas[orig["nome"]] = {"n": f["n"] + 1, "ultima": hoje.isoformat(), "erro": erro[:150]}
             else:
                 log(f"✓ {orig['nome']}: {len(vagas)}")
+                falhas.pop(orig["nome"], None)
+            for v in vagas:
+                v["setor"] = orig.get("setor")
             todas += vagas
         todas += fp.result()
+    config("falhas", json.dumps(falhas, ensure_ascii=False))
     return todas, corrigidas
 
 
@@ -154,6 +174,12 @@ def processar(vagas, conhecidas, perfil, primeira_vez):
         if vid in novas:
             continue
         F.classificar(v, perfil)
+        setor = v.get("setor")
+        if not setor and re.search(r"(univers|institut|instituto|college|school|hospital|centre for|center for|"
+                                   r"research council|academy|academia|csic|cnrs|max planck|helmholtz|fraunhofer)",
+                                   F.norm(v.get("empresa", ""))):
+            setor = "Investigação / Academia"
+        v["flags"]["setor"] = setor or ""
         extra = v.pop("flags_extra", None) or {}
         if extra.get("prazo"):
             v["flags"]["prazo"] = extra["prazo"]
@@ -315,6 +341,14 @@ def email_resumo(fechadas):
     if ERROS:
         erros = ('<h3 style="font-size:14px;color:#a8322d">Fontes com problemas nesta pesquisa</h3><ul style="font-size:12.5px;color:#666">'
                  + "".join(f"<li>{escape(n)}: {escape(e)}</li>" for n, e in ERROS[:30]) + "</ul>")
+    try:
+        falhas = json.loads(config("falhas") or "{}")
+    except Exception:
+        falhas = {}
+    pausa = [n for n, f in falhas.items() if f.get("n", 0) >= 3]
+    if pausa:
+        erros += ('<p style="font-size:12.5px;color:#666">Em pausa por falharem repetidamente (voltam a ser '
+                  'tentadas dentro de 7 dias): ' + escape(", ".join(sorted(pausa))) + "</p>")
     if not vagas and not erros:
         return 0
     corpo = f'<h2 style="font-size:17px">Resumo diário — {len(vagas)} vagas boas novas</h2>' \
@@ -359,7 +393,7 @@ def main():
         rpc("robo_inserir", vagas=novas[i:i + 40])
     if tocar:
         rpc("robo_tocar", ids=list(tocar))
-    niveis = {n: sum(1 for v in novas if v["nivel"] == n) for n in ("perfeita", "boa", "descartada")}
+    niveis = {n: sum(1 for v in novas if v["nivel"] == n) for n in ("perfeita", "boa", "phd", "descartada")}
     log(f"Novas: {len(novas)} {niveis} · vistas de novo: {len(tocar)}")
 
     if primeira_vez:
@@ -368,7 +402,8 @@ def main():
         enviar("✅ CaçaVagas ligado",
                f"<h2 style='font-size:18px'>O CaçaVagas está a funcionar</h2>"
                f"<p>Na primeira pesquisa encontrei <b>{len(novas)}</b> vagas: <b>{niveis['perfeita']}</b> perfeitas, "
-               f"{niveis['boa']} boas e {niveis['descartada']} descartadas pelos teus filtros. Estão todas na página.</p>"
+               f"{niveis['boa']} boas, {niveis['phd']} que pedem PhD (vês na página ligando essa opção) e "
+               f"{niveis['descartada']} descartadas pelos teus filtros.</p>"
                f"<p>A partir de agora, de hora a hora:</p><ul>"
                f"<li><b>Email imediato</b> quando surgir uma vaga nova em Portugal, ou fora de Portugal com ajuda à relocalização;</li>"
                f"<li><b>Resumo diário</b> por volta das {HORA_RESUMO}h com as outras vagas boas.</li></ul>"

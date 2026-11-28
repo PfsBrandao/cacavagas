@@ -1,0 +1,219 @@
+{
+ "portais": [
+  [
+   "EURAXESS (investigação, toda a Europa)",
+   "https://euraxess.ec.europa.eu/jobs/search?keywords={q}"
+  ],
+  [
+   "EURES (portal europeu de emprego)",
+   "https://europa.eu/eures/portal/jv-se/search?keywordsEverywhere={q}&lang=pt"
+  ],
+  [
+   "jobs.ac.uk (universidades UK/Europa)",
+   "https://www.jobs.ac.uk/search/?keywords={q}"
+  ],
+  [
+   "Academic Positions",
+   "https://academicpositions.com/jobs?search={q}"
+  ],
+  [
+   "ERACareers (bolsas e contratos em Portugal)",
+   "https://www.eracareers.pt/opportunities/index.aspx"
+  ],
+  [
+   "Jobbnorge (universidades Noruega)",
+   "https://www.jobbnorge.no/en/available-jobs?searchtext={q}"
+  ],
+  [
+   "EMBL",
+   "https://www.embl.org/jobs/"
+  ],
+  [
+   "JRC – Comissão Europeia",
+   "https://joint-research-centre.ec.europa.eu/working-jrc_en"
+  ],
+  [
+   "EFSA",
+   "https://careers.efsa.europa.eu/"
+  ],
+  [
+   "Max Planck",
+   "https://www.mpg.de/jobboard"
+  ],
+  [
+   "LinkedIn (União Europeia)",
+   "https://www.linkedin.com/jobs/search/?keywords={q}&location=European%20Union"
+  ],
+  [
+   "Google Jobs (Europa)",
+   "https://www.google.com/search?q={q}+jobs+Europe&ibp=htl;jobs"
+  ],
+  [
+   "Indeed Portugal",
+   "https://pt.indeed.com/jobs?q={q}"
+  ],
+  [
+   "Indeed Espanha",
+   "https://es.indeed.com/jobs?q={q}"
+  ],
+  [
+   "Indeed Irlanda",
+   "https://ie.indeed.com/jobs?q={q}"
+  ],
+  [
+   "Indeed Reino Unido",
+   "https://uk.indeed.com/jobs?q={q}"
+  ],
+  [
+   "Indeed Países Baixos",
+   "https://nl.indeed.com/jobs?q={q}"
+  ],
+  [
+   "Indeed Bélgica",
+   "https://be.indeed.com/jobs?q={q}"
+  ],
+  [
+   "Indeed Suíça",
+   "https://ch.indeed.com/jobs?q={q}"
+  ],
+  [
+   "Glassdoor",
+   "https://www.glassdoor.com/Job/jobs.htm?sc.keyword={q}"
+  ],
+  [
+   "Net-Empregos",
+   "https://www.net-empregos.com/pesquisa-empregos.asp?chaves={q}"
+  ],
+  [
+   "Sapo Emprego",
+   "https://emprego.sapo.pt/offers?pesquisa={q}"
+  ],
+  [
+   "InfoJobs (Espanha)",
+   "https://www.infojobs.net/jobsearch/search-results/list.xhtml?keyword={q}"
+  ]
+ ],
+ "empresas": [
+  "ALS Global",
+  "ASAE (laboratório)",
+  "Accord Healthcare",
+  "Aenova",
+  "Almirall",
+  "Arkema",
+  "Astellas",
+  "Atral",
+  "Beiersdorf",
+  "Bial",
+  "BioNTech",
+  "Biogen",
+  "Bluepharma",
+  "Bondalti",
+  "Bureau Veritas",
+  "CNRS",
+  "CSIC",
+  "CSL Behring",
+  "CUF (químicos)",
+  "Cambrex",
+  "Catalent",
+  "Cepsa (Moeve)",
+  "Chiesi",
+  "Clariant",
+  "Corden Pharma",
+  "Corticeira Amorim",
+  "Covestro",
+  "DSM-Firmenich",
+  "DTU",
+  "Daiichi Sankyo",
+  "Delpharm",
+  "EFSA",
+  "EMBL",
+  "ETH Zürich",
+  "Element Materials Technology",
+  "Esteve",
+  "Evonik",
+  "Faes Farma",
+  "Fareva",
+  "Ferrer",
+  "Ferring",
+  "Fresenius Kabi",
+  "Frulact",
+  "Galderma",
+  "Galp",
+  "Gedeon Richter",
+  "Generis",
+  "Helmholtz",
+  "Henkel",
+  "Hikma",
+  "INIAV",
+  "INL – Laboratório Ibérico de Nanotecnologia",
+  "INSA – Instituto Ricardo Jorge",
+  "Ipsen",
+  "JRC – Comissão Europeia",
+  "KU Leuven",
+  "Krka",
+  "L'Oréal",
+  "LEO Pharma",
+  "LNEG",
+  "Laboratorios Rovi",
+  "Lundbeck",
+  "Max Planck Society",
+  "Medinfar",
+  "Medochemie",
+  "Menarini",
+  "Mettler-Toledo",
+  "Mérieux NutriSciences",
+  "Nestlé",
+  "Nova Delta",
+  "Octapharma",
+  "Olon",
+  "Orion Pharma",
+  "Perrigo",
+  "PharmaMar",
+  "Pierre Fabre",
+  "Polpharma",
+  "Recipharm",
+  "Recordati",
+  "Reig Jofre",
+  "Repsol",
+  "SGS",
+  "Servier",
+  "Shimadzu",
+  "Siegfried",
+  "Sogrape",
+  "Sovena",
+  "Stada",
+  "Synlab",
+  "Tecnimede",
+  "The Navigator Company",
+  "Universidade NOVA de Lisboa",
+  "Universidade de Aveiro",
+  "Universidade de Coimbra",
+  "Universidade de Lisboa",
+  "Universidade do Minho",
+  "Universidade do Porto",
+  "Vetter",
+  "Wageningen University",
+  "Zambon",
+  "Zentiva",
+  "Águas de Portugal"
+ ],
+ "termos": [
+  "analytical chemist",
+  "analytical scientist",
+  "analytical development scientist",
+  "chromatography scientist",
+  "method development scientist",
+  "QC analyst",
+  "laboratory analyst",
+  "HPLC",
+  "químico",
+  "analista laboratório",
+  "controlo de qualidade",
+  "técnico de laboratório",
+  "química analítica",
+  "químico analítico",
+  "analista de laboratorio",
+  "control de calidad",
+  "técnico de laboratorio"
+ ]
+}

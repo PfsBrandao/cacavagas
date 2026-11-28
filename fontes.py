@@ -516,6 +516,7 @@ def pagina_buscar(emp, perfil, log, parar):
             txt = soup.get_text("\n", strip=True)
             v["descricao"] = txt[:20000]
             _jsonld(r.text, v)
+            _microdados(soup, v)
             if not v["publicado"]:
                 m = re.search(r"(\d{1,2}[-/.]\d{1,2}[-/.]\d{4}|\d{4}-\d{2}-\d{2})", contexto)
                 if m:
@@ -560,6 +561,30 @@ def _jsonld(html, v):
             if item.get("description") and len(v.get("descricao", "")) < 300:
                 v["descricao"] = F.strip_html(item["description"])
             return
+
+
+def _microdados(soup, v):
+    """portais SAP SuccessFactors e outros usam microdados (itemprop) ou atributos próprios"""
+    def val(sel):
+        el = soup.select_one(sel)
+        if not el:
+            return ""
+        return (el.get("content") or el.get("datetime") or el.get_text(" ", strip=True) or "").strip()
+    if not v["publicado"]:
+        d = val("[itemprop=datePosted]") or val("[data-careersite-propertyid=date]")
+        if d:
+            v["publicado"] = F.parse_data(d)
+    if not v["local"]:
+        partes = [val(x) for x in ("[itemprop=addressLocality]", "[data-careersite-propertyid=city]",
+                                   "[itemprop=addressRegion]", "[itemprop=addressCountry]",
+                                   "[data-careersite-propertyid=country]")]
+        partes = [x for x in partes if x]
+        if partes:
+            v["local"] = ", ".join(dict.fromkeys(partes))
+        else:
+            loc = val("[data-careersite-propertyid=location]") or val(".jobGeoLocation") or val(".job-location")
+            if loc:
+                v["local"] = loc
 
 
 def pagina_verificar(v):
