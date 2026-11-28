@@ -1,0 +1,64 @@
+{
+ "portais": [
+  [
+   "OLX Emprego (Porto)",
+   "https://www.olx.pt/emprego/q-{q}/?search%5Bregion_id%5D=13"
+  ],
+  [
+   "Indeed (Porto)",
+   "https://pt.indeed.com/jobs?q={q}&l=Porto"
+  ],
+  [
+   "Net-Empregos (Porto)",
+   "https://www.net-empregos.com/pesquisa-empregos.asp?chaves={q}&cidade=Porto"
+  ],
+  [
+   "Sapo Emprego",
+   "https://emprego.sapo.pt/offers?pesquisa={q}&local=porto"
+  ],
+  [
+   "Turijobs (hotelaria)",
+   "https://www.google.com/search?q=site:turijobs.pt+{q}+Porto"
+  ],
+  [
+   "Hosco (hotelaria)",
+   "https://www.google.com/search?q=site:hosco.com+{q}+Porto"
+  ],
+  [
+   "LinkedIn (Porto)",
+   "https://www.linkedin.com/jobs/search/?keywords={q}&location=Porto%2C%20Portugal"
+  ],
+  [
+   "Google Jobs (Porto)",
+   "https://www.google.com/search?q={q}+Porto+emprego&ibp=htl;jobs"
+  ],
+  [
+   "Facebook: grupos de emprego Porto",
+   "https://www.google.com/search?q=facebook+grupo+emprego+restaura%C3%A7%C3%A3o+Porto+{q}"
+  ]
+ ],
+ "empresas": [
+  "The Yeatman",
+  "Pestana Vintage Porto",
+  "Hotel Infante Sagres",
+  "Torel Avantgarde",
+  "Hotel Teatro",
+  "Grupo Pestana",
+  "Vila Galé",
+  "The Lodge Hotel",
+  "Mesa 325",
+  "Base Porto",
+  "Café Majestic",
+  "Gin House Porto",
+  "Grupo Plano B",
+  "Rooftop Porto",
+  "Hilton Porto Gaia"
+ ],
+ "termos": [
+  "barman",
+  "bartender",
+  "chefe de bar",
+  "empregado de bar",
+  "cocktails"
+ ]
+}

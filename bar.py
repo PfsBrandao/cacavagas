@@ -1,0 +1,284 @@
+# -*- coding: utf-8 -*-
+"""
+CaçaVagas — Bar no Porto (página e notificações à parte).
+
+Fontes: OLX Emprego (distrito do Porto) e LinkedIn (Porto).
+Regra do metro: só concelhos servidos pelo Metro do Porto; quando o anúncio indica freguesia ou morada,
+calcula a estação mais próxima (estações e moradas via OpenStreetMap, guardadas em cache no Supabase).
+"""
+import json
+import math
+import re
+import threading
+import time
+from urllib.parse import quote_plus, urljoin
+
+from bs4 import BeautifulSoup
+
+import filtros as F
+import fontes as S
+
+CONCELHOS_METRO = ["porto", "matosinhos", "maia", "vila nova de gaia", "gaia", "gondomar", "vila do conde",
+                   "povoa de varzim", "senhora da hora", "leca da palmeira", "custoias", "pedroucos", "rio tinto",
+                   "fanzeres", "baguim do monte", "valbom", "sao mamede de infesta", "perafita", "guifoes",
+                   "santa cruz do bispo", "lavra", "aguas santas", "moreira", "vila nova da telha", "mafamude",
+                   "santa marinha", "oliveira do douro", "vilar de andorinho", "mafamude e vilar do paraiso",
+                   "paranhos", "ramalde", "lordelo do ouro", "massarelos", "cedofeita", "santo ildefonso", "bonfim",
+                   "campanha", "aldoar", "foz do douro", "nevogilde", "miragaia", "se", "sao nicolau", "vitoria",
+                   "azurara", "aveleda", "mindelo", "vilar do pinheiro", "modivas", "argivai", "amorim", "beiriz"]
+TERMOS_PESQUISA = ["barman", "bartender", "chefe de bar", "empregado de bar", "bar manager", "cocktail"]
+TITULOS = ["barman", "barmaid", "bartender", "bar tender", "empregado de bar", "empregada de bar", "empregado(a) de bar",
+           "chefe de bar", "head bartender", "bar manager", "gerente de bar", "mixologist", "mixologista", "cocktail",
+           "cocktails", "barback", "bar back", "bar"]
+EXCLUIR = ["cozinh", "cozinheiro", "copeiro", "copa", "limpeza", "rececao", "rececionista", "barista", "pastel",
+           "padeiro", "motorista", "estafeta", "talho", "peixaria", "loja", "vendedor", "comercial", "operador",
+           "armazem", "seguranca", "porteiro", "dj", "estagio curricular"]
+PERTO_M, LONGE_M = 1200, 3000          # morada/freguesia: <1,2 km perto; >3 km fica de fora
+UA_OSM = "CacaVagas/1.0 (pesquisa pessoal de emprego)"
+
+
+def titulo_bar(t):
+    n = F.norm(t)
+    if any(x in n for x in EXCLUIR) and not any(F.contem_termo(n, x) for x in ["barman", "bartender", "chefe de bar"]):
+        return False
+    return any(F.contem_termo(n, x) for x in TITULOS)
+
+
+SEM_METRO = ["paredes", "penafiel", "valongo", "ermesinde", "alfena", "santo tirso", "trofa", "pacos de ferreira",
+             "lousada", "felgueiras", "amarante", "marco de canaveses", "baiao", "espinho", "santa maria da feira",
+             "feira", "oliveira de azemeis", "sao joao da madeira", "vila do conde rural", "famalicao",
+             "vila nova de famalicao", "barcelos", "braga", "guimaraes", "aveiro", "arouca", "castelo de paiva"]
+
+
+def concelho_com_metro(local):
+    """True se o anúncio é de um concelho/freguesia servido pelo metro (ignora 'Porto' quando é só o distrito)"""
+    partes = [F.norm(p) for p in re.split(r"[,;|·]| - ", local or "") if F.norm(p)]
+    partes = [p for p in partes if p not in ("portugal", "distrito do porto", "porto district", "area metropolitana do porto")]
+    if not partes:
+        return False
+    if any(any(F.contem_termo(p, x) for x in SEM_METRO) for p in partes):
+        return False
+    return any(any(F.contem_termo(p, c) for c in CONCELHOS_METRO) for p in partes)
+
+
+# ------------------------------------------------------------------ OpenStreetMap
+def _dist(a, b):
+    r = 6371000
+    la1, lo1, la2, lo2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    return 2 * r * math.asin(math.sqrt(h))
+
+
+def estacoes(config, log):
+    """lista [(nome, lat, lon)] das estações do Metro do Porto; guardada em cache por 30 dias"""
+    try:
+        c = json.loads(config("metro_estacoes") or "{}")
+        if c.get("estacoes") and time.time() - c.get("t", 0) < 30 * 86400:
+            return c["estacoes"]
+    except Exception:
+        pass
+    q = ('[out:json][timeout:60];(node["railway"="station"]["network"~"Metro do Porto",i](40.9,-8.9,41.5,-8.4);'
+         'node["railway"="halt"]["network"~"Metro do Porto",i](40.9,-8.9,41.5,-8.4);'
+         'node["public_transport"="station"]["network"~"Metro do Porto",i](40.9,-8.9,41.5,-8.4););out;')
+    try:
+        r = S.POST("https://overpass-api.de/api/interpreter", data={"data": q}, tentativas=2, timeout=90)
+        els = (r.json() or {}).get("elements", []) if r.status_code == 200 else []
+        lista = {}
+        for e in els:
+            nome = (e.get("tags") or {}).get("name")
+            if nome and "lat" in e:
+                lista[nome] = (nome, e["lat"], e["lon"])
+        lista = list(lista.values())
+        if len(lista) > 40:
+            config("metro_estacoes", json.dumps({"t": time.time(), "estacoes": lista}, ensure_ascii=False))
+            log(f"   Metro: {len(lista)} estações carregadas do OpenStreetMap")
+            return lista
+        log(f"   Metro: o OpenStreetMap devolveu só {len(lista)} estações")
+    except Exception as e:  # noqa
+        log(f"   Metro: não consegui carregar as estações ({e})")
+    return []
+
+
+class Geo:
+    """moradas/freguesias -> coordenadas (Nominatim, 1 pedido/s, com cache no Supabase)"""
+
+    def __init__(self, config, log):
+        self.config, self.log = config, log
+        try:
+            self.cache = json.loads(config("geo_cache") or "{}")
+        except Exception:
+            self.cache = {}
+        self.mudou = False
+        self.ultimo = 0.0
+
+    def coords(self, texto):
+        chave = F.norm(texto)[:120]
+        if not chave:
+            return None
+        if chave in self.cache:
+            return self.cache[chave]
+        espera = self.ultimo + 1.1 - time.time()
+        if espera > 0:
+            time.sleep(espera)
+        self.ultimo = time.time()
+        try:
+            r = S.GET("https://nominatim.openstreetmap.org/search", tentativas=1,
+                      params={"q": texto + ", Porto, Portugal", "format": "json", "limit": 1, "countrycodes": "pt"},
+                      headers={"User-Agent": UA_OSM})
+            d = r.json() if r.status_code == 200 else []
+            res = [float(d[0]["lat"]), float(d[0]["lon"])] if d else None
+        except Exception:
+            res = None
+        self.cache[chave] = res
+        self.mudou = True
+        return res
+
+    def gravar(self):
+        if self.mudou:
+            self.config("geo_cache", json.dumps(self.cache, ensure_ascii=False)[:900000])
+
+
+def metro_mais_perto(local, geo, lista):
+    """(nome, metros) da estação mais próxima, ou None se não houver localização precisa"""
+    if not lista:
+        return None
+    partes = [p.strip() for p in re.split(r"[,;|·]| - ", local or "") if p.strip()]
+    # só vale a pena se houver algo mais preciso do que o concelho (freguesia ou rua)
+    precisas = [p for p in partes if F.norm(p) not in ("porto", "portugal", "distrito do porto", "porto district")]
+    if not precisas:
+        return None
+    c = geo.coords(", ".join(precisas[:3]))
+    if not c:
+        return None
+    melhor = min(lista, key=lambda e: _dist(c, (e[1], e[2])))
+    return melhor[0], int(_dist(c, (melhor[1], melhor[2])))
+
+
+# ------------------------------------------------------------------ OLX
+def olx_buscar(log, parar):
+    vagas = {}
+    for termo in TERMOS_PESQUISA:
+        if parar.is_set():
+            break
+        url = f"https://www.olx.pt/emprego/q-{quote_plus(termo).replace('+', '-')}/?search%5Bregion_id%5D=13"
+        r = S.GET(url, tentativas=2)
+        if r.status_code != 200:
+            raise S.ErroFonte(f"OLX respondeu {r.status_code}")
+        ads = _olx_estado(r.text)
+        if ads is None:  # sem dados estruturados: ler os cartões
+            ads = _olx_cartoes(r.text, r.url)
+        for a in ads:
+            if a["url"] in vagas or not titulo_bar(a["titulo"]):
+                continue
+            v = S.nova_vaga("OLX", a.get("empresa", ""), a["titulo"], a.get("local", "Porto"), a["url"],
+                            a.get("data", ""), a.get("descricao", ""), pais_hint="PT", extra={"tipo": "pagina"})
+            vagas[a["url"]] = v
+        time.sleep(1.0)
+    if not vagas:
+        log("   OLX: 0 vagas de bar nesta pesquisa")
+    return list(vagas.values())
+
+
+def _olx_estado(html):
+    m = re.search(r'window\.__PRERENDERED_STATE__\s*=\s*"(.*?)";\s*(?:\n|window\.)', html, re.S)
+    if not m:
+        return None
+    try:
+        estado = json.loads(json.loads('"' + m.group(1) + '"'))
+    except Exception:
+        return None
+    ads = (((estado.get("listing") or {}).get("listing") or {}).get("ads")) or []
+    res = []
+    for a in ads:
+        loc = a.get("location") or {}
+        local = ", ".join(x for x in [loc.get("districtName"), loc.get("cityName")] if x) or loc.get("regionName", "")
+        res.append({"titulo": a.get("title", ""), "url": a.get("url", ""), "local": local,
+                    "data": a.get("createdTime") or a.get("lastRefreshTime") or "",
+                    "descricao": F.strip_html(a.get("description", "")),
+                    "empresa": ((a.get("user") or {}).get("name") or "")})
+    return res
+
+
+def _olx_cartoes(html, base):
+    soup = BeautifulSoup(html, "html.parser")
+    res, vistos = [], set()
+    for a in soup.find_all("a", href=True):
+        if "/d/anuncio/" not in a["href"] and "/emprego/" not in a["href"]:
+            continue
+        url = urljoin(base, a["href"].split("?")[0])
+        if url in vistos or not re.search(r"-ID[A-Za-z0-9]+\.html", url):
+            continue
+        cartao = a.find_parent(attrs={"data-cy": "l-card"}) or a.find_parent("div")
+        tit = (cartao.find(["h4", "h6", "h3"]) if cartao else None)
+        titulo = (tit.get_text(" ", strip=True) if tit else a.get_text(" ", strip=True))
+        if not titulo:
+            continue
+        vistos.add(url)
+        ld = cartao.select_one("[data-testid=location-date]") if cartao else None
+        txt = ld.get_text(" ", strip=True) if ld else ""
+        local, _, data = txt.partition(" - ")
+        res.append({"titulo": titulo, "url": url, "local": local or "Porto", "data": data})
+    return res
+
+
+# ------------------------------------------------------------------ pesquisa completa
+def pesquisar(config, log, parar):
+    perfil_li = {"termos_titulo": TITULOS, "excluir_titulo": [], "termos_pesquisa_portais": TERMOS_PESQUISA,
+                 "termos_pesquisa_pt": [], "termos_pesquisa_es": [], "linkedin_locais": ["Porto, Portugal"],
+                 "linkedin_paginas": 1, "linkedin_detalhes": 15, "dias_maximos": 30}
+    vagas, erros = [], []
+    for nome, fn in (("OLX", lambda: olx_buscar(log, parar)),
+                     ("LinkedIn (bar)", lambda: S.linkedin_buscar({}, perfil_li, log, parar))):
+        try:
+            v = fn()
+            log(f"✓ {nome}: {len(v)}")
+            vagas += [x for x in v if titulo_bar(x["titulo"])]
+        except Exception as e:  # noqa
+            log(f"✗ {nome}: {e}")
+            erros.append((nome, str(e)[:150]))
+    return vagas, erros
+
+
+def classificar(v, geo, lista):
+    """nível 'perfeita' (concelho com metro e, se houver morada, perto de uma estação) ou 'descartada'"""
+    local = v.get("local") or ""
+    f = {"verificado": bool(v.get("descricao")), "setor": "Bar / hotelaria"}
+    motivos, partes = [], [("Ponto de partida", 60)]
+    if not concelho_com_metro(local):
+        motivos.append("fora dos concelhos com metro")
+    est = metro_mais_perto(local, geo, lista) if not motivos else None
+    if est:
+        f["metro"], f["metro_m"] = est
+        if est[1] <= PERTO_M:
+            partes.append((f"Metro {est[0]} a ~{est[1]} m", 25))
+        elif est[1] <= LONGE_M:
+            partes.append((f"Metro {est[0]} a ~{round(est[1] / 1000, 1)} km", 5))
+        else:
+            motivos.append(f"longe do metro (~{round(est[1] / 1000, 1)} km de {est[0]})")
+    n = F.norm(v["titulo"])
+    if any(F.contem_termo(n, x) for x in ["chefe de bar", "head bartender", "bar manager", "mixologist", "mixologista",
+                                          "cocktail", "cocktails"]):
+        partes.append(("Chefe de bar / cocktails", 10))
+    if re.search(r"part.?time|meio.?tempo|fins? de semana|extras?|eventos?", F.norm(v["titulo"] + " " + (v.get("descricao") or "")[:800])):
+        f["horario"] = "part-time / extras"
+    if v.get("publicado"):
+        try:
+            from datetime import date
+            idade = (date.today() - date.fromisoformat(v["publicado"])).days
+            if max(0, 10 - idade // 3):
+                partes.append((f"Publicada há {idade} dias", max(0, 10 - idade // 3)))
+        except Exception:
+            pass
+    total = sum(p for _, p in partes)
+    if total > 100:
+        partes.append(("Encaixe máximo é 100", 100 - total))
+        total = 100
+    if motivos:
+        if total > 25:
+            partes.append(("Fora dos teus filtros: limite de 25", 25 - total))
+        total = min(total, 25)
+    f["motivos_descartada"] = motivos
+    f["encaixe"] = [[t, p] for t, p in partes if p]
+    v["flags"], v["pontuacao"] = f, total
+    v["nivel"] = "descartada" if motivos else "perfeita"
+    return v

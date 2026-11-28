@@ -30,6 +30,7 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+import bar as B
 import filtros as F
 import fontes as S
 
@@ -379,16 +380,18 @@ def enviar(assunto, corpo_html):
 NTFY = {"topico": None}
 
 
-def ntfy(titulo, mensagem, link=None, prioridade=3, etiquetas=None):
+def ntfy(titulo, mensagem, link=None, prioridade=3, etiquetas=None, topico=None, pagina=None):
     """notificação no telemóvel (app ntfy). O tópico fica guardado só no Supabase (privado)."""
-    if not NTFY["topico"]:
+    topico = topico or NTFY["topico"]
+    if not topico:
         return False
-    dados = {"topic": NTFY["topico"], "title": titulo[:200], "message": mensagem[:3500], "priority": prioridade,
+    pagina = pagina or PAGINA
+    dados = {"topic": topico, "title": titulo[:200], "message": mensagem[:3500], "priority": prioridade,
              "tags": etiquetas or []}
     if link:
         dados["click"] = link
-    if PAGINA:
-        dados["actions"] = [{"action": "view", "label": "Abrir CaçaVagas", "url": PAGINA, "clear": False}]
+    if pagina:
+        dados["actions"] = [{"action": "view", "label": "Abrir CaçaVagas", "url": pagina, "clear": False}]
     for t in range(3):
         try:
             r = requests.post("https://ntfy.sh/", json=dados, timeout=30)
@@ -491,6 +494,62 @@ def email_resumo(fechadas):
     return len(vagas)
 
 
+# ===================================================================== bar no Porto
+def correr_bar(conhecidas, hoje):
+    topico = config("ntfy_topico_bar")
+    pagina_bar = (PAGINA.rstrip("/") + "/bar.html") if PAGINA else None
+    primeira = not config("bar_inicializado")
+    lista = B.estacoes(config, log)
+    geo = B.Geo(config, log)
+    vagas, erros = B.pesquisar(config, log, PARAR)
+    ERROS.extend(erros)
+    tocar, novas = set(), {}
+    for v in vagas:
+        vid = S.id_vaga(v)
+        if vid in conhecidas:
+            tocar.add(vid)
+            continue
+        if vid in novas:
+            continue
+        B.classificar(v, geo, lista)
+        novas[vid] = {"id": vid, "fonte": v["fonte"], "empresa": v["empresa"], "titulo": v["titulo"],
+                      "local": (v["local"] or "")[:300], "pais": "PT", "url": v["url"], "publicado": v.get("publicado") or "",
+                      "descricao": (v.get("descricao") or "")[:20000], "extra": v.get("extra", {}), "flags": v["flags"],
+                      "pontuacao": v["pontuacao"], "nivel": v["nivel"], "aberta": bool(v.get("aberta", 1)),
+                      "motivo_fechada": v.get("motivo_fechada", ""), "categoria": "bar",
+                      "avisada": primeira or v["nivel"] == "descartada"}
+    geo.gravar()
+    lst = list(novas.values())
+    for i in range(0, len(lst), 40):
+        rpc("robo_inserir", vagas=lst[i:i + 40])
+    if tocar:
+        rpc("robo_tocar", ids=list(tocar))
+    log(f"Bar: {len(lst)} novas ({sum(1 for x in lst if x['nivel'] == 'perfeita')} perto do metro) · vistas de novo: {len(tocar)}")
+    if primeira:
+        config("bar_inicializado", hoje)
+    if topico and not config("bar_boas_vindas"):
+        total = len(tocar) + len(lst)
+        if ntfy("🍸 CaçaVagas Bar ligado", f"Já tenho {total} vagas de bar na zona do Porto. A partir de agora recebes aqui "
+                f"as novas, em concelhos com metro.", pagina_bar, 4, ["cocktail"], topico, pagina_bar):
+            config("bar_boas_vindas", hoje)
+    if topico and not primeira:
+        por = rpc("robo_por_avisar", tipo="imediato", categoria="bar") or []
+        ok = True
+        for v in por[:8]:
+            fl = v.get("flags") or {}
+            linha = (v.get("local") or "Porto")[:70]
+            if fl.get("metro"):
+                linha += f"\nMetro {fl['metro']} a ~{fl['metro_m']} m"
+            if v.get("publicado"):
+                linha += " · publicada a " + _dmy(v["publicado"])
+            ok &= ntfy(f"🍸 {v['titulo']}" + (f" — {v['empresa']}" if v.get("empresa") else ""), linha, v.get("url"), 4,
+                       ["cocktail"], topico, pagina_bar)
+        if len(por) > 8:
+            ok &= ntfy(f"🍸 E mais {len(por) - 8} vagas de bar", "Abre a página do bar.", pagina_bar, 4, None, topico, pagina_bar)
+        if por and ok:
+            rpc("robo_marcar_avisadas", ids=[v["id"] for v in por], tipo="imediato")
+
+
 # ===================================================================== principal
 def main():
     if not CHAVE:
@@ -502,7 +561,7 @@ def main():
     conhecidas = {r["id"]: r for r in (rpc("robo_conhecidas") or [])}
     apagar = []
     for i, r in conhecidas.items():
-        if r.get("estado") in ("guardada", "candidatei"):
+        if r.get("estado") in ("guardada", "candidatei") or r.get("categoria") == "bar":
             continue
         pais, eu = F.detetar_pais(r.get("local") or "", None)
         if not F.titulo_corresponde(r.get("titulo") or "", perfil) or not eu:
@@ -513,6 +572,7 @@ def main():
             conhecidas.pop(i, None)
         log(f"Limpeza: {len(apagar)} vagas guardadas já não passam nos filtros e foram removidas.")
     reler = [i for i, r in conhecidas.items() if not (r.get("flags") or {}).get("verificado") and r.get("aberta")
+             and r.get("categoria") != "bar"
              and (r.get("extra") or {}).get("tipo") in ("workday", "smartrecruiters", "linkedin", "pagina")][:60]
     S.CONHECIDOS.update(set(conhecidas) - set(reler))
     global RELER
@@ -569,6 +629,12 @@ def main():
             fechadas = verificar_abertas(conhecidas, tocar)
             email_resumo(fechadas)
             config("ultimo_resumo", hoje)
+
+    try:
+        correr_bar(conhecidas, hoje)
+    except Exception as e:  # noqa
+        log(f"Erro na pesquisa de bar: {e}")
+        traceback.print_exc()
 
     config("ultima_pesquisa", json.dumps({
         "quando": datetime.now(LISBOA).isoformat(timespec="minutes"), "novas": len(novas),

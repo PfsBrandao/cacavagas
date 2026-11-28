@@ -26,6 +26,15 @@ button,select,input{font:inherit;color:inherit}
 :focus-visible{outline:2.5px solid var(--uv);outline-offset:2px;border-radius:6px}
 .oculto{display:none!important}
 
+/* ---------- modo bar: outra cor, para não confundir */
+html[data-categoria=bar]{--uv:#A3277A;--uv-claro:#F8E6F1}
+html[data-categoria=bar] .topo,html[data-categoria=bar] .croma-cand{background:#2A1630}
+html[data-categoria=bar] .croma .sinal{stroke:#F08BC8}
+html[data-categoria=bar] .so-quimica{display:none!important}
+html:not([data-categoria=bar]) .so-bar{display:none!important}
+.trocar{color:#fff;opacity:.85;font-size:13px;text-decoration:none;border:1px solid rgba(255,255,255,.35);border-radius:20px;padding:3px 10px;white-space:nowrap}
+.trocar:hover{opacity:1;background:rgba(255,255,255,.1)}
+
 /* ---------- topo */
 .topo{background:var(--tinta);color:#fff;padding:18px 20px 0;padding-top:max(18px,env(safe-area-inset-top))}
 .topo-linha{display:flex;align-items:baseline;gap:12px;max-width:1180px;margin:0 auto}
@@ -261,7 +270,8 @@ button,select,input{font:inherit;color:inherit}
 <div id="app" class="oculto">
 <header class="topo">
   <div class="topo-linha">
-    <h1 class="marca">CaçaVagas</h1>
+    <h1 class="marca">CaçaVagas<span class="so-bar"> Bar</span></h1>
+    <a class="trocar so-quimica" href="bar.html">🍸 Bar</a><a class="trocar so-bar" href="./">⚗ Química</a>
     <div class="estado-pesquisa" id="estadoPesquisa"></div>
   </div>
   <div class="croma anima" id="croma" aria-label="Vagas publicadas por dia nos últimos 30 dias"></div>
@@ -284,9 +294,9 @@ button,select,input{font:inherit;color:inherit}
     <div class="grupo">
       <h3>Que vagas mostrar</h3>
       <div class="nivel" id="nivel">
-        <button data-n="perfeita" aria-pressed="false">Perfeitas <small id="cPerf"></small></button>
-        <button data-n="boa" aria-pressed="true">Perfeitas e boas <small id="cBoa"></small></button>
-        <button data-n="todas" aria-pressed="false">Todas <small id="cTodas"></small></button>
+        <button data-n="perfeita" aria-pressed="false" class="so-quimica">Perfeitas <small id="cPerf"></small></button>
+        <button data-n="boa" aria-pressed="true"><span class="so-quimica">Perfeitas e boas</span><span class="so-bar">Com metro perto</span> <small id="cBoa"></small></button>
+        <button data-n="todas" aria-pressed="false"><span class="so-quimica">Todas</span><span class="so-bar">Incluir sem metro</span> <small id="cTodas"></small></button>
       </div>
     </div>
     <div class="grupo">
@@ -299,16 +309,17 @@ button,select,input{font:inherit;color:inherit}
       </select>
     </div>
     <div class="grupo">
-      <label class="interruptor">Só com ajuda à relocalização <input type="checkbox" id="fReloc"></label>
+      <label class="interruptor so-quimica">Só com ajuda à relocalização <input type="checkbox" id="fReloc"></label>
       <label class="interruptor">Só as que ainda não vi <input type="checkbox" id="fNovas"></label>
       <label class="interruptor">Incluir vagas sem data <input type="checkbox" id="fSemData" checked></label>
-      <label class="interruptor">Mostrar vagas que pedem PhD <input type="checkbox" id="fPhd"></label>
+      <label class="interruptor so-quimica">Mostrar vagas que pedem PhD <input type="checkbox" id="fPhd"></label>
+      <label class="interruptor so-bar">Só part-time ou extras <input type="checkbox" id="fPart"></label>
     </div>
-    <div class="grupo">
+    <div class="grupo so-quimica">
       <h3>Setor</h3>
       <select class="campo" id="fSetor"><option value="">Todos os setores</option></select>
     </div>
-    <div class="grupo">
+    <div class="grupo so-quimica">
       <h3>Países</h3>
       <div class="paises" id="paises"></div>
       <div class="paises-acoes"><button class="ligacao" onclick="selP(1)">Todos</button><button class="ligacao" onclick="selP(['PT'])">Só Portugal</button><button class="ligacao" onclick="selP(0)">Nenhum</button></div>
@@ -355,6 +366,7 @@ button,select,input{font:inherit;color:inherit}
 const SB='https://bqzinbtdophiyveftctd.supabase.co', SBK='sb_publishable_U1h4r5oKYummaZyHI29Jkw_nxH4ETK9';
 const PAISES={PT:'Portugal',ES:'Espanha',IE:'Irlanda',GB:'Reino Unido',FR:'França',DE:'Alemanha',NL:'Países Baixos',BE:'Bélgica',LU:'Luxemburgo',CH:'Suíça',AT:'Áustria',IT:'Itália',DK:'Dinamarca',SE:'Suécia',NO:'Noruega',FI:'Finlândia',IS:'Islândia',PL:'Polónia',CZ:'Chéquia',SK:'Eslováquia',HU:'Hungria',SI:'Eslovénia',HR:'Croácia',RO:'Roménia',BG:'Bulgária',GR:'Grécia',CY:'Chipre',MT:'Malta',EE:'Estónia',LV:'Letónia',LT:'Lituânia',RS:'Sérvia',EU:'Vários países','?':'País por confirmar'};
 const LING={de:'alemão',fr:'francês',nl:'neerlandês',it:'italiano',da:'dinamarquês',sv:'sueco',no:'norueguês',fi:'finlandês',pl:'polaco',cs:'checo',hu:'húngaro',el:'grego',ro:'romeno',sk:'eslovaco',sl:'esloveno',hr:'croata',bg:'búlgaro',lt:'lituano',lv:'letão',et:'estónio',ca:'catalão',eu:'basco'};
+const CATEGORIA=document.documentElement.dataset.categoria||'quimica';
 let CONT=[],CHAVE='',VAGAS=[],HOJE='',NIVEL='boa',DIA=null,LIMITE=200,PAISSEL=new Set(Object.keys(PAISES));
 const $=id=>document.getElementById(id);
 const esc=s=>(s??'').toString().replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -382,7 +394,7 @@ function sair(){guardarLocal('cv_chave',null);CHAVE='';$('app').classList.add('o
 
 async function carregar(){
   try{
-    const d=await rpc('pagina_listar');VAGAS=d.vagas||[];HOJE=d.hoje;
+    const d=await rpc('pagina_listar',{p_categoria:CATEGORIA});VAGAS=d.vagas||[];HOJE=d.hoje;
     try{const u=JSON.parse(d.ultima||'null');if(u){const h=u.quando;$('estadoPesquisa').innerHTML=`Última pesquisa <b>${h.slice(8,10)}/${h.slice(5,7)} às ${h.slice(11,16)}</b><br>${u.novas} ${u.novas===1?'vaga nova':'vagas novas'}`}}catch(e){}
     const setores=[...new Set(VAGAS.map(v=>(v.flags||{}).setor||'Outros'))].sort();
     const fs=$('fSetor'),a=fs.value;fs.innerHTML='<option value="">Todos os setores</option>'+setores.map(s=>`<option>${esc(s)}</option>`).join('');fs.value=a;
@@ -423,6 +435,7 @@ function passaBase(v,ignorarData,nivel=NIVEL){
   if($('fSetor').value&&((v.flags||{}).setor||'Outros')!==$('fSetor').value)return false;
   if($('fReloc').checked&&(v.flags||{}).relocalizacao!=='sim')return false;
   if($('fNovas').checked&&v.estado!=='nova')return false;
+  if(CATEGORIA==='bar'&&$('fPart').checked&&!(v.flags||{}).horario)return false;
   const txt=norm($('fTexto').value);
   if(txt&&!norm(v.titulo+' '+v.empresa+' '+v.local).includes(txt))return false;
   if(ignorarData)return true;
@@ -475,10 +488,12 @@ function escolherDia(d){if(d!==null&&!CONT[d]){const viz=[d-1,d+1,d-2,d+2].find(
 /* ---------- cartão de vaga */
 function cartao(v,modo){
   const f=v.flags||{},n=dias(v.publicado),pais=PAISES[v.pais]||'',m=[];
-  if(v.nivel==='perfeita')m.push('<span class="m uv">Perfeita para ti</span>');
+  if(v.nivel==='perfeita'&&CATEGORIA!=='bar')m.push('<span class="m uv">Perfeita para ti</span>');
   if(v.nivel==='phd')m.push('<span class="m">Pede PhD</span>');
   if(v.nivel==='descartada')m.push(`<span class="m mau">Fora dos teus filtros: ${esc((f.motivos_descartada||[]).join(', '))}</span>`);
   if(!v.aberta)m.push(`<span class="m mau">Fechada${v.motivo_fechada?': '+esc(v.motivo_fechada):''}</span>`);
+  if(f.metro)m.push(`<span class="m ok">Metro ${esc(f.metro)} · ~${f.metro_m<1000?f.metro_m+' m':(f.metro_m/1000).toFixed(1)+' km'}</span>`);
+  if(f.horario)m.push(`<span class="m">${esc(f.horario)}</span>`);
   if(f.relocalizacao==='sim')m.push('<span class="m ok">Ajuda à relocalização</span>');
   if(f.visto==='sim')m.push('<span class="m ok">Patrocina visto</span>');
   if(v.pais==='GB'&&f.visto!=='sim')m.push('<span class="m av">Visto UK não mencionado</span>');
@@ -490,8 +505,8 @@ function cartao(v,modo){
   if(f.industria==='preferencial')m.push('<span class="m av">Indústria é vantagem</span>');
   if(f.industria==='obrigatório'&&v.nivel!=='descartada')m.push('<span class="m av">Exige experiência na indústria</span>');
   Object.entries(f.linguas||{}).filter(([,x])=>x==='preferencial').forEach(([l])=>m.push(`<span class="m av">${LING[l]||l} é vantagem</span>`));
-  if(!f.verificado)m.push('<span class="m">Anúncio não lido: confirma os requisitos</span>');
-  if(f.setor)m.push(`<span class="m">${esc(f.setor)}</span>`);
+  if(!f.verificado&&CATEGORIA!=='bar')m.push('<span class="m">Anúncio não lido: confirma os requisitos</span>');
+  if(f.setor&&CATEGORIA!=='bar')m.push(`<span class="m">${esc(f.setor)}</span>`);
   (v.tambem||[]).forEach(t=>m.push(`<a class="m" href="${esc(t.url)}" target="_blank" rel="noopener">Também em ${esc(t.fonte==='Empresa'?'site da empresa':t.fonte)}</a>`));
   const comp=(f.competencias||[]).slice(0,8);
   const local=(v.local||'').slice(0,90)+(pais&&v.pais!=='?'&&!norm(v.local).includes(norm(pais))?(v.local?', ':'')+pais:'');
@@ -547,7 +562,7 @@ function render(){
 
 const sincroTexto=(a,b)=>$(a).addEventListener('input',()=>{$(b).value=$(a).value;LIMITE=200;render()});
 sincroTexto('fTexto','fTextoTel');sincroTexto('fTextoTel','fTexto');
-['fPub','fOrdem','fReloc','fNovas','fSemData','fPhd','fSetor'].forEach(id=>$(id).addEventListener('change',()=>{if(id==='fPub')DIA=null;LIMITE=200;render()}));
+['fPub','fOrdem','fReloc','fNovas','fSemData','fPhd','fSetor','fPart'].forEach(id=>$(id).addEventListener('change',()=>{if(id==='fPub')DIA=null;LIMITE=200;render()}));
 
 /* ---------- porquê este encaixe */
 function porqueHTML(v){
@@ -624,11 +639,11 @@ async function detalhe(id,b){
 /* ---------- mais sites */
 let ATALHOS=null;
 async function sites(){
-  if(!ATALHOS){try{ATALHOS=await (await fetch('atalhos.json')).json()}catch(e){return}
+  if(!ATALHOS){try{ATALHOS=await (await fetch(CATEGORIA==='bar'?'atalhos_bar.json':'atalhos.json')).json()}catch(e){return}
     $('termoSites').innerHTML=ATALHOS.termos.map(t=>`<option>${esc(t)}</option>`).join('');$('termoSites').onchange=sites}
   const q=encodeURIComponent($('termoSites').value);
   $('sitesPortais').innerHTML=ATALHOS.portais.map(([n,u])=>`<a target="_blank" rel="noopener" href="${esc(u.replace('{q}',q))}">${esc(n)}${ico('sair')}</a>`).join('');
-  $('sitesEmp').innerHTML=ATALHOS.empresas.map(n=>`<a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(n+' careers '+decodeURIComponent(q)+' Europe')}">${esc(n)}${ico('sair')}</a>`).join('')}
+  $('sitesEmp').innerHTML=ATALHOS.empresas.map(n=>`<a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(CATEGORIA==='bar'?n+' '+decodeURIComponent(q)+' Porto emprego':n+' careers '+decodeURIComponent(q)+' Europe')}">${esc(n)}${ico('sair')}</a>`).join('')}
 
 iniciar();
 </script>
