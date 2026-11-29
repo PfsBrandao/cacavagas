@@ -143,8 +143,8 @@ html:not([data-categoria=bar]) .so-bar{display:none!important}
 .mais{display:flex;margin:14px auto}
 
 /* ---------- horário (página do bar) */
-.horario{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--papel);border:1px solid var(--linha);border-radius:12px;padding:4px;margin:2px 0 12px}
-.horario button{border:0;background:none;border-radius:9px;padding:9px 6px;font-weight:600;cursor:pointer;font-size:14.5px}
+.horario{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--papel);border:1px solid var(--linha);border-radius:12px;padding:4px;margin:2px 0 12px}
+.horario button{border:0;background:none;border-radius:9px;padding:9px 4px;font-weight:600;cursor:pointer;font-size:14px}
 .horario button small{font-weight:400;color:var(--cinza)}
 .horario button[aria-pressed=true]{background:var(--uv);color:#fff}
 .horario button[aria-pressed=true] small{color:#F6D3E8}
@@ -343,6 +343,7 @@ html:not([data-categoria=bar]) .so-bar{display:none!important}
       <button data-h="" aria-pressed="true">Todas <small id="hTodas"></small></button>
       <button data-h="part" aria-pressed="false">Part-time <small id="hPart"></small></button>
       <button data-h="full" aria-pressed="false">Full-time <small id="hFull"></small></button>
+      <button data-h="eventos" aria-pressed="false">Eventos <small id="hEv"></small></button>
     </div>
     <div class="cabeca-lista">
       <h2 id="titLista">Vagas abertas</h2>
@@ -450,7 +451,8 @@ function passaBase(v,ignorarData,nivel=NIVEL){
   if($('fNovas').checked&&v.estado!=='nova')return false;
   if(CATEGORIA==='bar'&&HORARIO){const x=(v.flags||{}).horario;
     if(HORARIO==='part'&&!(x==='part-time'||x==='ambos'||x==='part-time / extras'))return false;
-    if(HORARIO==='full'&&!(x==='full-time'||x==='ambos'))return false}
+    if(HORARIO==='full'&&!(x==='full-time'||x==='ambos'))return false;
+    if(HORARIO==='eventos'&&!(v.flags||{}).eventos)return false}
   const txt=norm($('fTexto').value);
   if(txt&&!norm(v.titulo+' '+v.empresa+' '+v.local).includes(txt))return false;
   if(ignorarData)return true;
@@ -508,6 +510,7 @@ function cartao(v,modo){
   if(v.nivel==='descartada')m.push(`<span class="m mau">Fora dos teus filtros: ${esc((f.motivos_descartada||[]).join(', '))}</span>`);
   if(!v.aberta)m.push(`<span class="m mau">Fechada${v.motivo_fechada?': '+esc(v.motivo_fechada):''}</span>`);
   if(f.metro)m.push(`<span class="m ok">Metro ${esc(f.metro)} · ~${f.metro_m<1000?f.metro_m+' m':(f.metro_m/1000).toFixed(1)+' km'}</span>`);
+  if(f.eventos)m.push('<span class="m ok">Eventos / pontual</span>');
   if(f.horario)m.push(`<span class="m">${esc({'part-time':'Part-time','full-time':'Full-time','ambos':'Full-time ou part-time'}[f.horario]||f.horario)}</span>`);
   if(f.relocalizacao==='sim')m.push('<span class="m ok">Ajuda à relocalização</span>');
   if(f.visto==='sim')m.push('<span class="m ok">Patrocina visto</span>');
@@ -556,7 +559,7 @@ document.querySelectorAll('#segHorario button').forEach(b=>b.onclick=()=>{HORARI
 function render(){
   cromatograma();
   if(CATEGORIA==='bar'){const g=HORARIO,c=h=>{HORARIO=h;const n=juntar(VAGAS.filter(v=>passaBase(v,false))).length;return n};
-    $('hTodas').textContent=c('');$('hPart').textContent=c('part');$('hFull').textContent=c('full');HORARIO=g}
+    $('hTodas').textContent=c('');$('hPart').textContent=c('part');$('hFull').textContent=c('full');$('hEv').textContent=c('eventos');HORARIO=g}
   const r=filtrar(),o=$('fOrdem').value;
   const contar=n=>juntar(VAGAS.filter(v=>passaBase(v,false,n))).length;
   $('cPerf').textContent=contar('perfeita');$('cBoa').textContent=contar('boa');$('cTodas').textContent=contar('todas');

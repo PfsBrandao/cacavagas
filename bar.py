@@ -27,9 +27,13 @@ CONCELHOS_METRO = ["porto", "matosinhos", "maia", "vila nova de gaia", "gaia", "
                    "campanha", "aldoar", "foz do douro", "nevogilde", "miragaia", "se", "sao nicolau", "vitoria",
                    "azurara", "aveleda", "mindelo", "vilar do pinheiro", "modivas", "argivai", "amorim", "beiriz"]
 TERMOS_PESQUISA = ["barman", "bartender", "chefe de bar", "empregado de bar", "bar manager", "cocktail"]
-TERMOS_OLX = TERMOS_PESQUISA + ["bar", "mesa e bar", "empregada de bar", "barmaid", "rooftop", "discoteca"]
+TERMOS_EVENTOS = ["barman eventos", "bartender eventos", "extras", "catering", "staff eventos", "eventos", "casamentos"]
+TERMOS_OLX = TERMOS_PESQUISA + ["bar", "mesa e bar", "empregada de bar", "barmaid", "rooftop", "discoteca"] + TERMOS_EVENTOS
 # outros sites (agregadores e portais), lidos de forma genérica; o robô respeita o robots.txt de cada um
 SITES = [
+    {"nome": "Randstad", "url": "https://www.randstad.pt/empregos/q-{termo}/porto/porto/", "termos": "termos_agencia"},
+    {"nome": "D'ACCORD", "url": "https://candidatos.daccord.pt/", "termos": "termos_agencia"},
+    {"nome": "Triangle Solutions RH", "url": "https://candidaturas.trianglerh.pt/", "termos": "termos_agencia"},
     # testados em 28/11/2026: Careerjet (404), Jora (403), Expresso Emprego (403), Bons Empregos (404),
     # Jooble (robots.txt proíbe), Talent.com e Sapo Emprego (vagas só aparecem com JavaScript) -> ficam como atalhos
     {"nome": "Hosco", "url": "https://www.hosco.com/en/jobs?keywords={termo}&locations=Porto"},
@@ -45,8 +49,15 @@ PERTO_M, LONGE_M = 1200, 3000          # morada/freguesia: <1,2 km perto; >3 km 
 UA_OSM = "CacaVagas/1.0 (pesquisa pessoal de emprego)"
 
 
-def titulo_bar(t):
+TITULOS_EVENTO = ["eventos", "evento", "catering", "extras", "extra", "staff", "casamentos", "festival", "festivais"]
+RE_BAR_TEXTO = re.compile(r"(\bbar\b|barman|barmaid|bartender|bebidas|cocktail|cocktails|cerveja|vinhos?\b|balcao de bar)")
+
+
+def titulo_bar(t, desc=""):
     n = F.norm(t)
+    if any(F.contem_termo(n, x) for x in TITULOS_EVENTO) and not any(x in n for x in ("cozinh", "copeiro", "limpeza")):
+        if RE_BAR_TEXTO.search(F.norm(t + " " + (desc or "")[:2500])):
+            return True
     if any(x in n for x in EXCLUIR) and not any(F.contem_termo(n, x) for x in ["barman", "bartender", "chefe de bar"]):
         return False
     return any(F.contem_termo(n, x) for x in TITULOS)
@@ -200,7 +211,7 @@ def olx_buscar(log, parar):
         if pagina > 1 and not ads:
             continue
         for a in ads:
-            if a["url"] in vagas or not titulo_bar(a["titulo"]):
+            if a["url"] in vagas or not titulo_bar(a["titulo"], a.get("descricao", "")):
                 continue
             v = S.nova_vaga("OLX", a.get("empresa", ""), a["titulo"], a.get("local", "Porto"), a["url"],
                             a.get("data", ""), a.get("descricao", ""), pais_hint="PT", extra={"tipo": "pagina"})
@@ -259,26 +270,27 @@ def pesquisar(config, log, parar):
                  "termos_pesquisa_pt": [], "termos_pesquisa_es": [],
                  "linkedin_locais": ["Porto, Portugal", "Vila Nova de Gaia, Portugal", "Matosinhos, Portugal"],
                  "linkedin_paginas": 2, "linkedin_detalhes": 25, "dias_maximos": 30}
-    perfil_sites = {"termos_titulo": TITULOS, "excluir_titulo": [x for x in EXCLUIR if len(x) > 3],
-                    "termos_bar": ["barman", "bartender", "empregado de bar", "chefe de bar"]}
+    perfil_sites = {"termos_titulo": TITULOS + TITULOS_EVENTO, "excluir_titulo": [x for x in EXCLUIR if len(x) > 3],
+                    "termos_bar": ["barman", "bartender", "empregado de bar", "chefe de bar"],
+                    "termos_agencia": ["barman", "bartender", "bar", "eventos"]}
     vagas, erros = [], []
     for nome, fn in (("OLX", lambda: olx_buscar(log, parar)),
                      ("LinkedIn (bar)", lambda: S.linkedin_buscar({}, perfil_li, log, parar))):
         try:
             v = fn()
             log(f"✓ {nome}: {len(v)}")
-            vagas += [x for x in v if titulo_bar(x["titulo"])]
+            vagas += [x for x in v if titulo_bar(x["titulo"], x.get("descricao", ""))]
         except Exception as e:  # noqa
             log(f"✗ {nome}: {e}")
             erros.append((nome, str(e)[:150]))
     for site in SITES:
         if parar.is_set():
             break
-        emp = {"nome": site["nome"], "fonte": site["nome"], "tipo": "pagina", "url": site["url"], "termos": "termos_bar",
-               "pais": "PT"}
+        emp = {"nome": site["nome"], "fonte": site["nome"], "tipo": "pagina", "url": site["url"],
+               "termos": site.get("termos", "termos_bar"), "pais": "PT"}
         try:
             v = S.pagina_buscar(emp, perfil_sites, log, parar)
-            v = [x for x in v if titulo_bar(x["titulo"])]
+            v = [x for x in v if titulo_bar(x["titulo"], x.get("descricao", ""))]
             log(f"✓ {site['nome']}: {len(v)}")
             vagas += v
         except Exception as e:  # noqa
@@ -290,6 +302,15 @@ RE_PART = re.compile(r"(part.?time|meio.?tempo|tempo parcial|fins? de semana|fim
                      r"\bsabados?\b|\bdomingos?\b|\b(1[0-9]|2[0-9]|[5-9])\s*h(oras)?\s*(por|/|semanais|por semana))")
 RE_FULL = re.compile(r"(full.?time|tempo inteiro|tempo completo|horario completo|jornada completa|\b40\s*h(oras)?\b|"
                      r"contrato efetivo|efetivo)")
+
+
+RE_EVENTO = re.compile(r"(\beventos?\b|casamentos?|catering|pontua(l|is)\b|servicos? pontua|\bextras?\b|freelanc|"
+                       r"festivais?|festival|congressos?|\bfeiras?\b|banquetes?|jantares? de grupo|"
+                       r"\b\d{1,2} de (janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b)")
+
+
+def eventos(texto):
+    return bool(RE_EVENTO.search(F.norm(texto)))
 
 
 def horario(texto):
@@ -320,6 +341,9 @@ def classificar(v, geo, lista):
                                           "cocktail", "cocktails"]):
         partes.append(("Chefe de bar / cocktails", 10))
     f["horario"] = horario(v["titulo"] + " " + (v.get("descricao") or "")[:1500])
+    f["eventos"] = eventos(v["titulo"] + " " + (v.get("descricao") or "")[:2500])
+    if f["eventos"]:
+        partes.append(("Trabalho pontual / eventos", 5))
     if v.get("publicado"):
         try:
             from datetime import date
