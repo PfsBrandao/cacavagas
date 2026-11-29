@@ -32,8 +32,10 @@ TERMOS_OLX = TERMOS_PESQUISA + ["bar", "mesa e bar", "empregada de bar", "barmai
 # outros sites (agregadores e portais), lidos de forma genérica; o robô respeita o robots.txt de cada um
 SITES = [
     {"nome": "Randstad", "url": "https://www.randstad.pt/empregos/q-{termo}/porto/porto/", "termos": "termos_agencia"},
-    {"nome": "D'ACCORD", "url": "https://candidatos.daccord.pt/", "termos": "termos_agencia"},
-    {"nome": "Triangle Solutions RH", "url": "https://candidaturas.trianglerh.pt/", "termos": "termos_agencia"},
+    {"nome": "D'ACCORD", "url": "https://candidatos.daccord.pt/empregos", "termos": "termos_agencia",
+     "padrao_link": "/emprego/"},
+    {"nome": "Triangle Solutions RH", "url": "https://candidaturas.trianglerh.pt/Offers", "termos": "termos_agencia",
+     "padrao_link": "(?i)/Offer"},
     # testados em 28/11/2026: Careerjet (404), Jora (403), Expresso Emprego (403), Bons Empregos (404),
     # Jooble (robots.txt proíbe), Talent.com e Sapo Emprego (vagas só aparecem com JavaScript) -> ficam como atalhos
     {"nome": "Hosco", "url": "https://www.hosco.com/en/jobs?keywords={termo}&locations=Porto"},
@@ -288,6 +290,8 @@ def pesquisar(config, log, parar):
             break
         emp = {"nome": site["nome"], "fonte": site["nome"], "tipo": "pagina", "url": site["url"],
                "termos": site.get("termos", "termos_bar"), "pais": "PT"}
+        if site.get("padrao_link"):
+            emp["padrao_link"] = site["padrao_link"]
         try:
             v = S.pagina_buscar(emp, perfil_sites, log, parar)
             v = [x for x in v if titulo_bar(x["titulo"], x.get("descricao", ""))]
