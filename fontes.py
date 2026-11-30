@@ -767,12 +767,24 @@ def _li_id(url):
 
 
 def linkedin_buscar(cfg, perfil, log, parar):
-    dias = int(perfil.get("dias_maximos", 30))
+    dias = int(perfil.get("linkedin_dias", 7))  # corre de hora a hora: 7 dias chegam e poupam páginas
     pesquisas = []
     for loc in perfil.get("linkedin_locais", ["European Union", "United Kingdom", "Switzerland", "Norway"]):
         pesquisas += [(t, loc) for t in termos(perfil, "termos_pesquisa_portais")]
-    pesquisas += [(t, "Portugal") for t in termos(perfil, "termos_pesquisa_pt")]
-    pesquisas += [(t, "Spain") for t in termos(perfil, "termos_pesquisa_es")]
+    # Portugal e Espanha primeiro; o resto roda de hora a hora. O LinkedIn corta ao fim de poucos
+    # pedidos, e antes as mesmas primeiras pesquisas repetiam-se sempre e as últimas nunca corriam.
+    ib = [(t, "Portugal") for t in termos(perfil, "termos_pesquisa_pt")] + \
+         [(t, "Spain") for t in termos(perfil, "termos_pesquisa_es")]
+    mistura = []
+    for i in range(max(len(ib), len(pesquisas))):
+        if i < len(ib):
+            mistura.append(ib[i])
+        mistura += pesquisas[i * 4:(i + 1) * 4] if len(ib) else []
+    mistura += pesquisas[max(len(ib), 1) * 4:] if len(ib) else pesquisas
+    pesquisas = list(dict.fromkeys(mistura))
+    if pesquisas:
+        k = int(time.time() // 3600) * 5 % len(pesquisas)
+        pesquisas = pesquisas[k:] + pesquisas[:k]
     achados = {}
     bloqueios = 0
     for termo, loc in pesquisas:
@@ -781,7 +793,7 @@ def linkedin_buscar(cfg, perfil, log, parar):
                 return []
             r = GET(LI_LISTA, params={"keywords": termo, "location": loc, "f_TPR": f"r{dias * 86400}",
                                       "start": start}, tentativas=2)
-            time.sleep(1.3)
+            time.sleep(3)
             if r.status_code == 429:
                 bloqueios += 1
                 log("   LinkedIn pediu para abrandar; a esperar 30 s…")

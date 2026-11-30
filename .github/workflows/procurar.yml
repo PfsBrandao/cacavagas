@@ -37,6 +37,7 @@ jobs:
           inicio=$(date +%s)
           while true; do
             t0=$(date +%s)
+            git pull -q --ff-only || true   # usa sempre a versão mais recente do código
             python nuvem.py || echo "ronda falhou; tenta na próxima hora"
             agora=$(date +%s)
             [ $(( agora - inicio + 3600 )) -gt 19800 ] && break
