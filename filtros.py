@@ -671,6 +671,21 @@ def clinico(texto):
     return bool(RE_CLINICO.search(norm(texto)))
 
 
+RE_SINTESE = re.compile(
+    r"(organic synthesis|synthetic chemistry|multi-?step synthesis|synthetic routes?|route scouting|"
+    r"medicinal chemistry|synthesi[sz]e (novel|new|target) (compounds|molecules)|retrosynth|"
+    r"sintese organica|sintesis organica|rutas? sintetica|vias? de sintese)")
+RE_ANALITICO = re.compile(r"(analytic|analitic|qc\b|quality control|controlo de qualidade|control de calidad|hplc|"
+                          r"chromatograph|cromatograf|lc-ms|gc-ms|laboratory analyst|lab analyst)")
+
+
+def sintese(titulo, desc):
+    """vaga de síntese: título sem nada de análise e anúncio a falar de síntese orgânica / química medicinal"""
+    if RE_ANALITICO.search(norm(titulo)):
+        return False
+    return len(set(m.group(0) for m in RE_SINTESE.finditer(norm(desc)))) >= 1
+
+
 def classificar(vaga, perfil):
     """
     acrescenta flags (relocalização, visto, gmp, anos, competências) e define vaga['nivel']:
@@ -723,6 +738,9 @@ def classificar(vaga, perfil):
     f["clinico"] = clinico(vaga.get("titulo", "") + " " + desc[:4000])
     if f["clinico"]:
         motivos.append("análises clínicas / saúde")
+    f["sintese"] = sintese(vaga.get("titulo", ""), desc[:5000])
+    if f["sintese"]:
+        motivos.append("vaga de síntese")
     f["motivos_descartada"] = motivos
     pede_phd = f.get("phd") == "obrigatório" or bool(
         re.search(r"post-?doc|postdoctoral|research fellow|lecturer|assistant professor", norm(vaga.get("titulo", ""))))

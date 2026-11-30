@@ -206,7 +206,27 @@
     "analises clinicas",
     "análises clínicas",
     "phlebotomist",
-    "biomedical scientist"
+    "biomedical scientist",
+    "synthetic",
+    "synthesis",
+    "organic chemist",
+    "medicinal chemist",
+    "medicinal chemistry",
+    "process chemist",
+    "process chemistry",
+    "med chem",
+    "medchem",
+    "sintese",
+    "sintesis",
+    "quimico organico",
+    "quimica organica",
+    "quimica medicinal",
+    "synthetische",
+    "synthese",
+    "radiochemist",
+    "peptide chemist",
+    "oligonucleotide chemist",
+    "chemical synthesis"
   ],
   "bonificar_titulo": [
     "junior",
@@ -246,20 +266,25 @@
     "method development scientist",
     "QC analyst",
     "laboratory analyst",
-    "HPLC"
+    "HPLC",
+    "chemist"
   ],
   "termos_pesquisa_pt": [
     "químico",
     "analista laboratório",
     "controlo de qualidade",
     "técnico de laboratório",
-    "química analítica"
+    "química analítica",
+    "HPLC",
+    "cromatografia"
   ],
   "termos_pesquisa_es": [
     "químico analítico",
     "analista de laboratorio",
     "control de calidad",
-    "técnico de laboratorio"
+    "técnico de laboratorio",
+    "HPLC",
+    "cromatografía"
   ],
   "linkedin_locais": [
     "European Union",
