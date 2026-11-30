@@ -15,7 +15,7 @@ concurrency:
 jobs:
   procurar:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,13 +30,23 @@ jobs:
           EMAIL: ${{ secrets.EMAIL }}
           JOOBLE_CHAVE: ${{ secrets.JOOBLE_CHAVE }}
           PAGINA_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
-        run: python nuvem.py
+        # o GitHub só dispara o agendamento de vez em quando (às vezes 1 vez em 6-9 h),
+        # por isso cada execução faz uma ronda por hora durante ~5 h e meia
+        run: |
+          inicio=$(date +%s)
+          while true; do
+            t0=$(date +%s)
+            python nuvem.py || echo "ronda falhou; tenta na próxima hora"
+            agora=$(date +%s)
+            [ $(( agora - inicio + 3600 )) -gt 19800 ] && break
+            espera=$(( 3600 - (agora - t0) )); [ $espera -gt 0 ] && sleep $espera
+          done
       # o GitHub desliga tarefas agendadas em repositórios sem atividade há 60 dias:
-      # uma vez por semana (segunda, ~8h) faz um pequeno registo para isso não acontecer
+      # se não houver registos há 6 dias, faz um pequeno registo para isso não acontecer
       - name: Manter ativo
         if: always()
         run: |
-          if [ "$(TZ=Europe/Lisbon date +%u%H)" = "108" ]; then
+          if [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt 518400 ]; then
             date -u > .ultima_execucao
             git config user.name "cacavagas-bot"
             git config user.email "cacavagas-bot@users.noreply.github.com"
