@@ -660,6 +660,17 @@ def competencias(texto, lista):
 
 
 # ---- classificação final
+RE_CLINICO = re.compile(
+    r"(analises clinicas|tecnicos? (superior )?de analises|colheitas?\b|laboratorio(s)? (de )?(analises )?clinico|"
+    r"diagnostico medico|patologia clinica|cientista biomedic|biomedical scientist|medical laborator|"
+    r"clinical laborator|phlebotom|\bhcpc\b|ibms|tecnico de diagnostico e terapeutica|cedula profissional)")
+
+
+def clinico(texto):
+    """vagas de análises clínicas / diagnóstico médico (pedem formação e cédula da área da saúde)"""
+    return bool(RE_CLINICO.search(norm(texto)))
+
+
 def classificar(vaga, perfil):
     """
     acrescenta flags (relocalização, visto, gmp, anos, competências) e define vaga['nivel']:
@@ -709,6 +720,9 @@ def classificar(vaga, perfil):
         motivos.append("sem relocalização")
     if pais == "GB" and f["visto"] == "nao":
         motivos.append("Reino Unido sem patrocínio de visto")
+    f["clinico"] = clinico(vaga.get("titulo", "") + " " + desc[:4000])
+    if f["clinico"]:
+        motivos.append("análises clínicas / saúde")
     f["motivos_descartada"] = motivos
     pede_phd = f.get("phd") == "obrigatório" or bool(
         re.search(r"post-?doc|postdoctoral|research fellow|lecturer|assistant professor", norm(vaga.get("titulo", ""))))
