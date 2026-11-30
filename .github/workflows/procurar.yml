@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: procurar
@@ -41,6 +42,12 @@ jobs:
             [ $(( agora - inicio + 3600 )) -gt 19800 ] && break
             espera=$(( 3600 - (agora - t0) )); [ $espera -gt 0 ] && sleep $espera
           done
+      # no fim das ~5 h e meia, arranca logo a execução seguinte (não depende do agendamento do GitHub)
+      - name: Continuar
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run procurar.yml --ref main -R ${{ github.repository }} || true
       # o GitHub desliga tarefas agendadas em repositórios sem atividade há 60 dias:
       # se não houver registos há 6 dias, faz um pequeno registo para isso não acontecer
       - name: Manter ativo

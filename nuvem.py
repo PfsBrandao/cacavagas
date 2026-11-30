@@ -442,7 +442,7 @@ def email_imediato():
         for v in vagas[:8]:
             ok &= ntfy(f"⭐ {v['titulo']} — {v.get('empresa') or ''}", linha_vaga(v), v.get("url"), 4, ["star"])
         if len(vagas) > 8:
-            ok &= ntfy(f"⭐ E mais {len(vagas) - 8} vagas perfeitas", "Abre o CaçaVagas para as veres todas.", PAGINA, 4)
+            ok &= ntfy(f"⭐ E mais {len(vagas) - 8} vagas perfeitas", "Abre o CaçaVagas para as veres todas.", PAGINA + "#novas", 4)
         if ok:
             log(f"{len(vagas)} vagas perfeitas enviadas para o telemóvel")
             rpc("robo_marcar_avisadas", ids=[v["id"] for v in vagas], tipo="imediato")
@@ -486,7 +486,7 @@ def email_resumo(fechadas):
                 msg += f"\n… e mais {len(vagas) - 6}"
             if pausa:
                 msg += "\n\nFontes em pausa: " + ", ".join(sorted(pausa))[:300]
-            if ntfy(f"Resumo diário: {len(vagas)} vagas boas novas", msg, PAGINA, 3, ["newspaper"]):
+            if ntfy(f"Resumo diário: {len(vagas)} vagas boas novas", msg, PAGINA + "#novas", 3, ["newspaper"]):
                 rpc("robo_marcar_avisadas", ids=[v["id"] for v in vagas], tipo="resumo")
         return len(vagas)
     if enviar(f"CaçaVagas — resumo diário: {len(vagas)} vagas boas", corpo):
@@ -564,7 +564,7 @@ def correr_bar(conhecidas, hoje):
             ok &= ntfy(f"🍸 {v['titulo']}" + (f" — {v['empresa']}" if v.get("empresa") else ""), linha, v.get("url"), 4,
                        ["cocktail"], topico, pagina_bar)
         if len(por) > 8:
-            ok &= ntfy(f"🍸 E mais {len(por) - 8} vagas de bar", "Abre a página do bar.", pagina_bar, 4, None, topico, pagina_bar)
+            ok &= ntfy(f"🍸 E mais {len(por) - 8} vagas de bar", "Abre a página do bar.", pagina_bar + "#novas", 4, None, topico, pagina_bar)
         if por and ok:
             rpc("robo_marcar_avisadas", ids=[v["id"] for v in por], tipo="imediato")
 

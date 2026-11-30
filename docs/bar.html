@@ -380,7 +380,7 @@ const SB='https://bqzinbtdophiyveftctd.supabase.co', SBK='sb_publishable_U1h4r5o
 const PAISES={PT:'Portugal',ES:'Espanha',IE:'Irlanda',GB:'Reino Unido',FR:'França',DE:'Alemanha',NL:'Países Baixos',BE:'Bélgica',LU:'Luxemburgo',CH:'Suíça',AT:'Áustria',IT:'Itália',DK:'Dinamarca',SE:'Suécia',NO:'Noruega',FI:'Finlândia',IS:'Islândia',PL:'Polónia',CZ:'Chéquia',SK:'Eslováquia',HU:'Hungria',SI:'Eslovénia',HR:'Croácia',RO:'Roménia',BG:'Bulgária',GR:'Grécia',CY:'Chipre',MT:'Malta',EE:'Estónia',LV:'Letónia',LT:'Lituânia',RS:'Sérvia',EU:'Vários países','?':'País por confirmar'};
 const LING={de:'alemão',fr:'francês',nl:'neerlandês',it:'italiano',da:'dinamarquês',sv:'sueco',no:'norueguês',fi:'finlandês',pl:'polaco',cs:'checo',hu:'húngaro',el:'grego',ro:'romeno',sk:'eslovaco',sl:'esloveno',hr:'croata',bg:'búlgaro',lt:'lituano',lv:'letão',et:'estónio',ca:'catalão',eu:'basco'};
 const CATEGORIA=document.documentElement.dataset.categoria||'quimica';
-let HORARIO='';
+let HORARIO='',RECENTES=false;
 let CONT=[],CHAVE='',VAGAS=[],HOJE='',NIVEL='boa',DIA=null,LIMITE=200,PAISSEL=new Set(Object.keys(PAISES));
 const $=id=>document.getElementById(id);
 const esc=s=>(s??'').toString().replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -399,6 +399,7 @@ async function rpc(fn,args={}){
 /* ---------- entrada: a chave pode vir no link (…#k=CHAVE) */
 function iniciar(){
   const m=location.hash.match(/k=([^&]+)/);
+  if(/novas/.test(location.hash)){RECENTES=true;if(!m)history.replaceState(null,'',location.pathname)}
   if(m){CHAVE=decodeURIComponent(m[1]);guardarLocal('cv_chave',CHAVE);history.replaceState(null,'',location.pathname)}
   else CHAVE=lerLocal('cv_chave')||'';
   if(!CHAVE){$('entrada').classList.remove('oculto');return}
@@ -456,10 +457,12 @@ function passaBase(v,ignorarData,nivel=NIVEL){
   const txt=norm($('fTexto').value);
   if(txt&&!norm(v.titulo+' '+v.empresa+' '+v.local).includes(txt))return false;
   if(ignorarData)return true;
+  if(RECENTES)return recente(v);
   const n=dias(v.publicado);
   if(DIA!==null)return n===DIA;
   if(n===null)return $('fSemData').checked;
   const lim=+$('fPub').value;return !lim||n<=lim}
+function recente(v){return !!v.primeiro_visto&&(Date.now()-Date.parse(v.primeiro_visto))<26*3600e3}
 function juntar(lista){
   const mapa=new Map();
   for(const v of lista){const k=norm(v.titulo).replace(/\W+/g,'')+'|'+norm(v.empresa).replace(/\W+/g,'').slice(0,10);const o=mapa.get(k);
@@ -499,12 +502,13 @@ function cromatograma(){
   $('croma').style.setProperty('--comp',1000);
   const tot=cont.reduce((a,b)=>a+b,0);
   $('cromaInfo').textContent=DIA!==null?`${cont[DIA]} ${cont[DIA]===1?'vaga':'vagas'} ${DIA===0?'hoje':DIA===1?'ontem':'há '+DIA+' dias'}`:(tot?(tel?`${tot} ${tot===1?'vaga':'vagas'} · toca num pico`:`${tot} ${tot===1?'vaga':'vagas'} em 30 dias · toca num pico para ver esse dia`):'vagas publicadas por dia')}
-function escolherDia(d){if(d!==null&&!CONT[d]){const viz=[d-1,d+1,d-2,d+2].find(x=>CONT[x]);if(viz!==undefined)d=viz}
+function escolherDia(d){RECENTES=false;if(d!==null&&!CONT[d]){const viz=[d-1,d+1,d-2,d+2].find(x=>CONT[x]);if(viz!==undefined)d=viz}
   DIA=(d===DIA)?null:d;LIMITE=200;render();if(DIA!==null&&innerWidth<=760)$('titLista').scrollIntoView({behavior:'smooth',block:'start'})}
 
 /* ---------- cartão de vaga */
 function cartao(v,modo){
   const f=v.flags||{},n=dias(v.publicado),pais=PAISES[v.pais]||'',m=[];
+  if(recente(v))m.push('<span class="m uv">Entrou hoje</span>');
   if(v.nivel==='perfeita'&&CATEGORIA!=='bar')m.push('<span class="m uv">Perfeita para ti</span>');
   if(v.nivel==='phd')m.push('<span class="m">Pede PhD</span>');
   if(v.nivel==='descartada')m.push(`<span class="m mau">Fora dos teus filtros: ${esc((f.motivos_descartada||[]).join(', '))}</span>`);
@@ -564,8 +568,9 @@ function render(){
   const contar=n=>juntar(VAGAS.filter(v=>passaBase(v,false,n))).length;
   $('cPerf').textContent=contar('perfeita');$('cBoa').textContent=contar('boa');$('cTodas').textContent=contar('todas');
   $('nVagas').textContent=r.length||'';$('nFolha').textContent=r.length;
-  $('titLista').textContent=DIA!==null?(DIA===0?'Publicadas hoje':DIA===1?'Publicadas ontem':`Publicadas há ${DIA} dias`):`${r.length} ${r.length===1?'vaga aberta':'vagas abertas'}`;
-  $('limparDia').classList.toggle('oculto',DIA===null);
+  $('titLista').textContent=RECENTES?`${r.length} ${r.length===1?'entrou':'entraram'} nas últimas 24 horas`:DIA!==null?(DIA===0?'Publicadas hoje':DIA===1?'Publicadas ontem':`Publicadas há ${DIA} dias`):`${r.length} ${r.length===1?'vaga aberta':'vagas abertas'}`;
+  $('limparDia').classList.toggle('oculto',DIA===null&&!RECENTES);
+  $('limparDia').textContent=RECENTES?'Ver todas':'Ver todos os dias';
   let h='',g=null;
   if(!r.length)h=DIA!==null?'<div class="vazio"><b>Nenhuma vaga publicada nesse dia.</b><br>Toca noutro pico ou em Ver todos os dias.</div>':VAGAS.length?'<div class="vazio"><b>Nenhuma vaga com estes filtros.</b><br>Alarga a data de publicação, os países ou o tipo de vagas.</div>'
     :'<div class="vazio"><b>Ainda não há vagas.</b><br>A pesquisa corre de hora a hora. As vagas aparecem aqui quando terminar a primeira.</div>';
@@ -584,7 +589,7 @@ function render(){
 
 const sincroTexto=(a,b)=>$(a).addEventListener('input',()=>{$(b).value=$(a).value;LIMITE=200;render()});
 sincroTexto('fTexto','fTextoTel');sincroTexto('fTextoTel','fTexto');
-['fPub','fOrdem','fReloc','fNovas','fSemData','fPhd','fSetor'].forEach(id=>$(id).addEventListener('change',()=>{if(id==='fPub')DIA=null;LIMITE=200;render()}));
+['fPub','fOrdem','fReloc','fNovas','fSemData','fPhd','fSetor'].forEach(id=>$(id).addEventListener('change',()=>{if(id==='fPub'){DIA=null;RECENTES=false}LIMITE=200;render()}));
 
 /* ---------- porquê este encaixe */
 function porqueHTML(v){
