@@ -279,12 +279,17 @@ def pesquisar(config, log, parar):
     for nome, fn in (("OLX", lambda: olx_buscar(log, parar)),
                      ("LinkedIn (bar)", lambda: S.linkedin_buscar({}, perfil_li, log, parar)),
                      ("EURES (bar)", lambda: S.eures_buscar({}, {}, log, parar, fonte="EURES",
-                                                            pesquisas=[(t, ["pt"]) for t in ("barman", "bartender",
+                                                            pesquisas=[(t, ["pt11a"]) for t in ("barman", "bartender",
                                                                        "empregado de bar", "chefe de bar")],
                                                             titulo_ok=titulo_bar))):
         try:
             v = fn()
             log(f"✓ {nome}: {len(v)}")
+            if nome.startswith("EURES"):
+                for x in v:  # o EURES só diz a região (Área Metropolitana do Porto): procura o concelho no anúncio
+                    t = F.norm(x["titulo"] + " " + x.get("descricao", ""))
+                    c = next((c for c in SEM_METRO + CONCELHOS_METRO if re.search(r"\b" + re.escape(c) + r"\b", t)), None)
+                    x["local"] = (c.title() + ", Portugal") if c else "Área Metropolitana do Porto (concelho por confirmar)"
             vagas += [x for x in v if titulo_bar(x["titulo"], x.get("descricao", ""))]
         except Exception as e:  # noqa
             log(f"✗ {nome}: {e}")

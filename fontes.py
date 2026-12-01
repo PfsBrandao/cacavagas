@@ -12,7 +12,7 @@ import json
 import re
 import threading
 import time
-from urllib.parse import quote_plus, urljoin, urlparse
+from urllib.parse import quote, quote_plus, urljoin, urlparse
 
 import warnings
 
@@ -951,7 +951,7 @@ def jobrxiv_buscar(cfg, perfil, log, parar):
 # Pesquisa pública usada pelo próprio site (sem conta nem chave). O robots.txt de europa.eu não bloqueia
 # /eures e pede 10 s entre pedidos, por isso há uma pausa de 11 s entre pesquisas.
 EURES_BASE = "https://europa.eu/eures"
-EURES_API = EURES_BASE + "/eures-apps/searchengine/page/jv-search/search"
+EURES_API = EURES_BASE + "/api/jv-searchengine/public/jv-search/search"
 EURES_DIAG = {}
 NUTS_NOMES = {"PT11A": "Porto", "PT11": "Norte", "PT1A0": "Lisboa", "PT170": "Lisboa", "PT16": "Centro",
               "PT15": "Algarve", "PT18": "Alentejo"}
@@ -966,16 +966,8 @@ def _eures_pausa():
 
 
 def _eures_cabecalhos():
-    s = sessao()
-    if not any(c.name.upper() == "XSRF-TOKEN" for c in s.cookies):
-        _eures_pausa()
-        GET(EURES_BASE + "/portal/jv-se/search", params={"lang": "pt"}, tentativas=2)
-    tok = next((c.value for c in s.cookies if c.name.upper() == "XSRF-TOKEN"), None)
-    h = {"Content-Type": "application/json", "Accept": "application/json, text/plain, */*",
-         "Origin": "https://europa.eu", "Referer": EURES_BASE + "/portal/jv-se/search?lang=pt"}
-    if tok:
-        h["X-XSRF-TOKEN"] = tok
-    return h
+    return {"Content-Type": "application/json", "Accept": "application/json, text/plain, */*",
+            "Origin": "https://europa.eu", "Referer": EURES_BASE + "/portal/jv-se/search?lang=pt"}
 
 
 def _eures_texto(x):
@@ -1027,7 +1019,7 @@ def eures_buscar(cfg, perfil, log, parar, pesquisas=None, titulo_ok=None, fonte=
                  "requiredExperienceCodes": [], "positionScheduleCodes": [], "sectorCodes": [],
                  "educationAndQualificationLevelCodes": [], "positionOfferingCodes": [], "locationCodes": paises,
                  "euresFlagCodes": [], "otherBenefitsCodes": [], "requiredLanguages": [], "minNumberPost": None,
-                 "sessionId": "cacavagas"}
+                 "sessionId": "cacavagas", "requestLanguage": "pt"}
         _eures_pausa()
         r = POST(EURES_API, json=corpo, headers=_eures_cabecalhos(), tentativas=2)
         EURES_DIAG.update({"estado": r.status_code, "termo": termo})
@@ -1054,7 +1046,7 @@ def eures_buscar(cfg, perfil, log, parar, pesquisas=None, titulo_ok=None, fonte=
             local, pais = _eures_local(jv)
             emp = _eures_texto(jv.get("employer")) or _eures_texto(jv.get("employerName"))
             desc = F.strip_html(jv.get("description") or "")
-            v = nova_vaga(fonte, emp, titulo, local, f"{EURES_BASE}/portal/jv-se/jv-details/{jid}?lang=pt",
+            v = nova_vaga(fonte, emp, titulo, local, f"{EURES_BASE}/portal/jv-se/jv-details/{quote(jid, safe='')}?lang=pt",
                           _eures_data(jv.get("creationDate") or jv.get("publicationDate") or
                                       jv.get("lastModificationDate")),
                           desc, pais_hint=pais, extra={"tipo": "eures", "id": jid})
