@@ -953,8 +953,24 @@ def jobrxiv_buscar(cfg, perfil, log, parar):
 EURES_BASE = "https://europa.eu/eures"
 EURES_API = EURES_BASE + "/api/jv-searchengine/public/jv-search/search"
 EURES_DIAG = {}
-NUTS_NOMES = {"PT11A": "Porto", "PT11": "Norte", "PT1A0": "Lisboa", "PT170": "Lisboa", "PT16": "Centro",
-              "PT15": "Algarve", "PT18": "Alentejo"}
+NUTS_NOMES = {
+    "PT11A": "Área Metropolitana do Porto", "PT11": "Norte", "PT19": "Centro", "PT16": "Centro",
+    "PT1A": "Grande Lisboa", "PT17": "Lisboa", "PT1B": "Península de Setúbal", "PT1C": "Alentejo",
+    "PT1D": "Oeste e Vale do Tejo", "PT18": "Alentejo", "PT15": "Algarve", "PT20": "Açores", "PT30": "Madeira",
+    "ES11": "Galicia", "ES12": "Asturias", "ES13": "Cantabria", "ES21": "País Vasco", "ES22": "Navarra",
+    "ES23": "La Rioja", "ES24": "Aragón", "ES30": "Madrid", "ES41": "Castilla y León",
+    "ES42": "Castilla-La Mancha", "ES43": "Extremadura", "ES51": "Cataluña", "ES52": "Comunidad Valenciana",
+    "ES53": "Illes Balears", "ES61": "Andalucía", "ES62": "Murcia", "ES70": "Canarias"}
+
+
+def _nuts_nome(codigo):
+    c = str(codigo or "").upper()
+    for n in range(len(c), 2, -1):
+        if c[:n] in NUTS_NOMES:
+            return NUTS_NOMES[c[:n]]
+    return None
+
+
 _EURES_T = {"t": 0.0}
 
 
@@ -990,9 +1006,12 @@ def _eures_local(jv):
         for p, regioes in mapa.items():
             pais = pais or p
             for r in regioes or []:
-                if not partes and str(r).upper() in NUTS_NOMES:
-                    partes.append(NUTS_NOMES[str(r).upper()])
+                if not partes and _nuts_nome(r):
+                    partes.append(_nuts_nome(r))
     pais = (pais or "").upper()[:2] or None
+    if pais and partes:
+        nome = F.PAISES.get(pais) if hasattr(F, "PAISES") else None
+        partes.append(nome[0] if isinstance(nome, (tuple, list)) else (nome or pais))
     return ", ".join(dict.fromkeys(str(p) for p in partes if p)), pais
 
 
