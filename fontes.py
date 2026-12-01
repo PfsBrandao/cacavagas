@@ -947,13 +947,130 @@ def jobrxiv_buscar(cfg, perfil, log, parar):
     return list(vagas.values())
 
 
+# ======================================================================= EURES (portal europeu de emprego)
+# Pesquisa pública usada pelo próprio site (sem conta nem chave). O robots.txt de europa.eu não bloqueia
+# /eures e pede 10 s entre pedidos, por isso há uma pausa de 11 s entre pesquisas.
+EURES_BASE = "https://europa.eu/eures"
+EURES_API = EURES_BASE + "/eures-apps/searchengine/page/jv-search/search"
+EURES_DIAG = {}
+NUTS_NOMES = {"PT11A": "Porto", "PT11": "Norte", "PT1A0": "Lisboa", "PT170": "Lisboa", "PT16": "Centro",
+              "PT15": "Algarve", "PT18": "Alentejo"}
+_EURES_T = {"t": 0.0}
+
+
+def _eures_pausa():
+    espera = _EURES_T["t"] + 11 - time.time()
+    if espera > 0:
+        time.sleep(espera)
+    _EURES_T["t"] = time.time()
+
+
+def _eures_cabecalhos():
+    s = sessao()
+    if not any(c.name.upper() == "XSRF-TOKEN" for c in s.cookies):
+        _eures_pausa()
+        GET(EURES_BASE + "/portal/jv-se/search", params={"lang": "pt"}, tentativas=2)
+    tok = next((c.value for c in s.cookies if c.name.upper() == "XSRF-TOKEN"), None)
+    h = {"Content-Type": "application/json", "Accept": "application/json, text/plain, */*",
+         "Origin": "https://europa.eu", "Referer": EURES_BASE + "/portal/jv-se/search?lang=pt"}
+    if tok:
+        h["X-XSRF-TOKEN"] = tok
+    return h
+
+
+def _eures_texto(x):
+    if isinstance(x, dict):
+        return x.get("name") or x.get("value") or x.get("label") or ""
+    return x or ""
+
+
+def _eures_local(jv):
+    partes, pais = [], None
+    for k in ("locations", "location", "workLocations"):
+        for l in (jv.get(k) or []) if isinstance(jv.get(k), list) else ([jv.get(k)] if jv.get(k) else []):
+            if isinstance(l, dict):
+                partes += [l.get(c) for c in ("cityName", "city", "municipality", "regionName", "region") if l.get(c)]
+                pais = pais or l.get("countryCode") or l.get("country")
+            elif isinstance(l, str):
+                partes.append(l)
+    mapa = jv.get("locationMap") or {}
+    if isinstance(mapa, dict):
+        for p, regioes in mapa.items():
+            pais = pais or p
+            for r in regioes or []:
+                if not partes and str(r).upper() in NUTS_NOMES:
+                    partes.append(NUTS_NOMES[str(r).upper()])
+    pais = (pais or "").upper()[:2] or None
+    return ", ".join(dict.fromkeys(str(p) for p in partes if p)), pais
+
+
+def _eures_data(x):
+    if isinstance(x, (int, float)) and x > 10 ** 11:
+        return time.strftime("%Y-%m-%d", time.gmtime(x / 1000))
+    return str(x or "")[:10]
+
+
+def eures_buscar(cfg, perfil, log, parar, pesquisas=None, titulo_ok=None, fonte="EURES"):
+    """pesquisas: lista de (termo, [códigos de país em minúsculas] ou [])"""
+    if pesquisas is None:
+        pesquisas = [(t, ["pt"]) for t in termos(perfil, "termos_pesquisa_pt")] + \
+                    [(t, ["es"]) for t in termos(perfil, "termos_pesquisa_es")] + \
+                    [(t, []) for t in termos(perfil, "termos_pesquisa_portais")]
+    titulo_ok = titulo_ok or (lambda t: F.titulo_corresponde(t, perfil))
+    vagas, falhas = {}, 0
+    for termo, paises in pesquisas:
+        if parar.is_set():
+            break
+        corpo = {"resultsPerPage": 50, "page": 1, "sortSearch": "MOST_RECENT",
+                 "keywords": [{"keyword": termo, "specificSearchCode": "EVERYWHERE"}],
+                 "publicationPeriod": "LAST_MONTH", "occupationUris": [], "skillUris": [],
+                 "requiredExperienceCodes": [], "positionScheduleCodes": [], "sectorCodes": [],
+                 "educationAndQualificationLevelCodes": [], "positionOfferingCodes": [], "locationCodes": paises,
+                 "euresFlagCodes": [], "otherBenefitsCodes": [], "requiredLanguages": [], "minNumberPost": None,
+                 "sessionId": "cacavagas"}
+        _eures_pausa()
+        r = POST(EURES_API, json=corpo, headers=_eures_cabecalhos(), tentativas=2)
+        EURES_DIAG.update({"estado": r.status_code, "termo": termo})
+        try:
+            dados = r.json()
+        except ValueError:
+            dados = None
+        if r.status_code != 200 or not isinstance(dados, dict):
+            falhas += 1
+            EURES_DIAG["resposta"] = r.text[:400]
+            if falhas >= 2:
+                raise ErroFonte(f"EURES respondeu {r.status_code}: {r.text[:120]}")
+            continue
+        lista = dados.get("jvs") or dados.get("data") or dados.get("results") or []
+        EURES_DIAG["total"] = dados.get("numberRecords")
+        if lista and "chaves" not in EURES_DIAG:
+            EURES_DIAG["chaves"] = sorted(lista[0].keys())
+            EURES_DIAG["exemplo"] = {k: (str(v)[:150]) for k, v in lista[0].items() if k != "description"}
+        for jv in lista:
+            jid = str(jv.get("id") or jv.get("jvId") or "")
+            titulo = F.strip_html(jv.get("title") or "")
+            if not jid or jid in vagas or not titulo_ok(titulo):
+                continue
+            local, pais = _eures_local(jv)
+            emp = _eures_texto(jv.get("employer")) or _eures_texto(jv.get("employerName"))
+            desc = F.strip_html(jv.get("description") or "")
+            v = nova_vaga(fonte, emp, titulo, local, f"{EURES_BASE}/portal/jv-se/jv-details/{jid}?lang=pt",
+                          _eures_data(jv.get("creationDate") or jv.get("publicationDate") or
+                                      jv.get("lastModificationDate")),
+                          desc, pais_hint=pais, extra={"tipo": "eures", "id": jid})
+            if v["europa"]:
+                vagas[jid] = v
+    return list(vagas.values())
+
+
 # ======================================================================= despacho
 BUSCAR_EMPRESA = {
     "workday": workday_buscar, "smartrecruiters": smartrecruiters_buscar, "greenhouse": greenhouse_buscar,
     "lever": lever_buscar, "ashby": ashby_buscar, "recruitee": recruitee_buscar, "icims": icims_buscar,
     "pagina": pagina_buscar, "netempregos": netempregos_buscar,
 }
-BUSCAR_PORTAL = {"linkedin": linkedin_buscar, "jooble": jooble_buscar, "jobrxiv": jobrxiv_buscar}
+BUSCAR_PORTAL = {"linkedin": linkedin_buscar, "jooble": jooble_buscar, "jobrxiv": jobrxiv_buscar,
+                 "eures": eures_buscar}
 
 VERIFICAR = {
     "workday": workday_verificar, "smartrecruiters": smartrecruiters_verificar, "greenhouse": api404_verificar,

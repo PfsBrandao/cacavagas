@@ -107,7 +107,7 @@ def pesquisar(perfil, empresas):
     if pausadas:
         log(f"Em pausa (falharam 3 vezes seguidas): {', '.join(pausadas)}")
     emps = [e for e in empresas if e.get("ativo", True) and e["tipo"] in S.BUSCAR_EMPRESA and not em_pausa(e["nome"])]
-    portais = ["linkedin", "jobrxiv"] + (["jooble"] if perfil.get("jooble_chave") else [])
+    portais = ["linkedin", "jobrxiv", "eures"] + (["jooble"] if perfil.get("jooble_chave") else [])
 
     def emp_tarefa(emp):
         fn = S.BUSCAR_EMPRESA[emp["tipo"]]
@@ -655,6 +655,11 @@ def main():
         log(f"Erro na pesquisa de bar: {e}")
         traceback.print_exc()
 
+    if S.EURES_DIAG:
+        try:
+            config("diag_eures", json.dumps(S.EURES_DIAG, ensure_ascii=False)[:3000])
+        except Exception:  # noqa
+            pass
     config("ultima_pesquisa", json.dumps({
         "quando": datetime.now(LISBOA).isoformat(timespec="minutes"), "novas": len(novas),
         "perfeitas": niveis["perfeita"], "erros": [n for n, _ in ERROS], "segundos": int(time.time() - inicio)},

@@ -277,7 +277,11 @@ def pesquisar(config, log, parar):
                     "termos_agencia": ["barman", "bartender", "bar", "eventos"]}
     vagas, erros = [], []
     for nome, fn in (("OLX", lambda: olx_buscar(log, parar)),
-                     ("LinkedIn (bar)", lambda: S.linkedin_buscar({}, perfil_li, log, parar))):
+                     ("LinkedIn (bar)", lambda: S.linkedin_buscar({}, perfil_li, log, parar)),
+                     ("EURES (bar)", lambda: S.eures_buscar({}, {}, log, parar, fonte="EURES",
+                                                            pesquisas=[(t, ["pt"]) for t in ("barman", "bartender",
+                                                                       "empregado de bar", "chefe de bar")],
+                                                            titulo_ok=titulo_bar))):
         try:
             v = fn()
             log(f"✓ {nome}: {len(v)}")

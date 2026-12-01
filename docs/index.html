@@ -265,6 +265,7 @@ html:not([data-categoria=bar]) .so-bar{display:none!important}
   <symbol id="i-filtro" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
   <symbol id="i-pino" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.3"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+  <symbol id="i-relogio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
 </svg>
 
 <section class="entrada oculto" id="entrada">
@@ -462,6 +463,9 @@ function passaBase(v,ignorarData,nivel=NIVEL){
   if(DIA!==null)return n===DIA;
   if(n===null)return $('fSemData').checked;
   const lim=+$('fPub').value;return !lim||n<=lim}
+function detetada(iso){if(!iso)return'';const d=new Date(iso);if(isNaN(d))return'';
+  const p=new Intl.DateTimeFormat('pt-PT',{timeZone:'Europe/Lisbon',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(d),g=t=>(p.find(x=>x.type===t)||{}).value;
+  return `a ${g('day')}/${g('month')} às ${g('hour')}:${g('minute')}`}
 function recente(v){return !!v.primeiro_visto&&(Date.now()-Date.parse(v.primeiro_visto))<26*3600e3}
 function juntar(lista){
   const mapa=new Map();
@@ -533,7 +537,8 @@ function cartao(v,modo){
   (v.tambem||[]).forEach(t=>m.push(`<a class="m" href="${esc(t.url)}" target="_blank" rel="noopener">Também em ${esc(t.fonte==='Empresa'?'site da empresa':t.fonte)}</a>`));
   const comp=(f.competencias||[]).slice(0,8);
   const local=(v.local||'').slice(0,90)+(pais&&v.pais!=='?'&&!norm(v.local).includes(norm(pais))?(v.local?', ':'')+pais:'');
-  const quando=v.publicado?`Publicada ${haQuanto(n)} (${dmy(v.publicado)})`:`Sem data, entrou a ${dmy((v.primeiro_visto||'').slice(0,10))}`;
+  const quando=v.publicado?`Publicada ${haQuanto(n)} (${dmy(v.publicado)})`:'Sem data de publicação';
+  const det=detetada(v.primeiro_visto);
   const guard=v.estado==='guardada';
   const acoes=modo==='cand'
     ?`<button class="btn" onclick="estado('${v.id}','guardada')">Voltar a guardadas</button>`
@@ -546,7 +551,7 @@ function cartao(v,modo){
       <button class="encaixe" onclick="porque(this)" title="Porquê este encaixe?" aria-label="Encaixe ${v.pontuacao} de 100. Ver porquê"><b>${v.pontuacao}</b><small>encaixe ⓘ</small></button>
     </div>
     <div class="empresa">${esc(v.empresa||'Empresa não indicada')}</div>
-    <div class="onde"><span>${ico('pino')}${esc(local||'Local por confirmar')}</span><span>${ico('cal')}${quando}</span></div>
+    <div class="onde"><span>${ico('pino')}${esc(local||'Local por confirmar')}</span><span>${ico('cal')}${quando}</span>${det?`<span>${ico('relogio')}Detetada ${det}</span>`:''}</div>
     ${comp.length?`<div class="cv">Do teu CV: <b>${esc(comp.join(', '))}</b></div>`:''}
     <div class="marcas">${m.join('')}</div>
     ${modo?`<input class="nota" placeholder="Notas: contacto, entrevista, salário…" value="${esc(v.nota||'')}" onchange="nota('${v.id}',this.value)">`:''}
