@@ -282,9 +282,30 @@ def lingua_do_texto(texto):
     return melhor
 
 
+# frases do tipo "vontade de aprender X": o Pedro pode aprender, só não pode ser exigido saber já
+RE_APRENDER = re.compile(r"(willing(ness)? to learn|eager(ness)? to learn|keen to learn|desire to learn|"
+                         r"motivat\w* to learn|interest(ed)? in learning|open(ness)? to learn|ability to learn|"
+                         r"will(ing)? to be trained|training (will be|is) provided|full training|we will train|"
+                         r"no (prior )?experience (is )?(required|needed|necessary)|"
+                         r"vontade de aprender|disponibilidade para aprender|interesse em aprender|formacao (sera )?dada|"
+                         r"formacao inicial|ganas de aprender|disposicion para aprender|se dara formacion|"
+                         r"lernbereitschaft|bereitschaft.{0,20}zu lernen)")
+# frases em que a empresa fala de si ("com anos de experiência na indústria atrás de nós")
+RE_EMPRESA_FALA = re.compile(r"(behind us|\bour (\d+\+? )?(years|decades)|\bwe (have|bring|ve)\b|\bwe are\b|"
+                             r"\bwith (over |more than )?\d+ (years|decades)|since \d{4}|founded|a nossa experiencia|"
+                             r"\bnossos? \d+ anos|\bcom mais de \d+ anos)")
+RE_CANDIDATO = re.compile(r"(\byou\b|\byour\b|candidate|applicant|ideal|required|requirement|must|should|"
+                          r"\bdeve\b|requisit|procuramos|perfil)")
+
+
+def sem_aprender(t):
+    """tira as frases que só pedem vontade de aprender"""
+    return "\n".join(f for f in re.split(r"(?<=[.;!?\n])", t) if not RE_APRENDER.search(f))
+
+
 def linguas_exigidas(texto, permitidas):
     """devolve {codigo: 'obrigatório'|'preferencial'} para línguas não permitidas mencionadas"""
-    t = norm(texto)
+    t = sem_aprender(norm(texto))
     res = {}
     for cod, (_nome, termos) in LINGUAS.items():
         if cod in permitidas:
@@ -595,7 +616,7 @@ RE_GMP = re.compile(r"(c?gmp|gxp|glp|good manufacturing practice|good laboratory
 
 def exige_gmp(texto):
     """'obrigatório' se pede EXPERIÊNCIA em ambiente GMP/GLP; 'preferencial' se é vantagem; None se não pede"""
-    t = norm(texto)
+    t = sem_aprender(norm(texto))
     pior = None
     for m in RE_GMP.finditer(t):
         ini = max(t.rfind(".", 0, m.start()), t.rfind("\n", 0, m.start()), m.start() - 200)
@@ -626,7 +647,7 @@ RE_ACADEMIA_OK = re.compile(r"(academ|universit|or (relevant )?research|research
 
 def exige_industria(texto):
     """'obrigatório' se exige experiência na indústria; 'preferencial' se é vantagem; None se não pede"""
-    t = norm(texto)
+    t = sem_aprender(norm(texto))
     pior = None
     for m in RE_INDUSTRIA.finditer(t):
         ini = max(t.rfind(".", 0, m.start()), t.rfind("\n", 0, m.start()), m.start() - 220)
@@ -634,6 +655,8 @@ def exige_industria(texto):
         frase = t[max(0, ini):min(fins + [m.end() + 220])]
         if not RE_EXPERIENCIA.search(frase) or RE_ACADEMIA_OK.search(frase):
             continue  # fala da indústria mas não como requisito, ou aceita experiência académica
+        if RE_EMPRESA_FALA.search(frase) and not RE_CANDIDATO.search(frase):
+            continue  # é a empresa a falar da sua própria experiência
         if PALAVRAS_SUAVES.search(frase):
             pior = pior or "preferencial"
             continue
@@ -659,7 +682,7 @@ def exige_bio(titulo, texto):
     """'obrigatório' se a vaga pede experiência em ensaios biológicos/biologia; 'preferencial' se é vantagem"""
     if RE_BIO_TITULO.search(norm(titulo)):
         return "obrigatório"
-    t = norm(texto)
+    t = sem_aprender(norm(texto))
     pior = None
     for m in RE_BIO.finditer(t):
         ini = max(t.rfind(".", 0, m.start()), t.rfind("\n", 0, m.start()), m.start() - 220)
