@@ -516,6 +516,7 @@ function cartao(v,modo){
   if(f.metro)m.push(`<span class="m ok">Metro ${esc(f.metro)} · ~${f.metro_m<1000?f.metro_m+' m':(f.metro_m/1000).toFixed(1)+' km'}</span>`);
   if(f.eventos)m.push('<span class="m ok">Eventos / pontual</span>');
   if(f.horario)m.push(`<span class="m">${esc({'part-time':'Part-time','full-time':'Full-time','ambos':'Full-time ou part-time'}[f.horario]||f.horario)}</span>`);
+  if(f.biologia==='obrigatório')m.push('<span class="m av">Pede ensaios biológicos</span>');
   if(f.relocalizacao==='sim')m.push('<span class="m ok">Ajuda à relocalização</span>');
   if(f.visto==='sim')m.push('<span class="m ok">Patrocina visto</span>');
   if(v.pais==='GB'&&f.visto!=='sim')m.push('<span class="m av">Visto UK não mencionado</span>');

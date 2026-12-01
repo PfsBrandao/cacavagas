@@ -641,6 +641,39 @@ def exige_industria(texto):
     return pior
 
 
+# ---- ensaios biológicos / biologia (o Pedro não tem esta formação)
+RE_BIO = re.compile(
+    r"(bio-?assays?|biological assays?|cell[- ]based|cell cultur|mammalian cell|elisa\b|immuno-?assays?|"
+    r"potency assays?|binding assays?|ligand binding|molecular biology|\bq?pcr\b|flow cytometr|"
+    r"ensaios? biologic|ensayos? biologic|cultura(s)? celula|cultivo(s)? celula|biologia molecular|"
+    r"microbiological (testing|methods|analysis)|protein (characteri[sz]ation|analysis|purification)|"
+    r"antibod|monoclonal|biologics|virus|viral vector|bioanalytical)")
+RE_SABER = re.compile(r"(experience|experienced|knowledge|familiar|hands-on|hands on|proficien|expertise|skills?\b|"
+                      r"background|understanding of|trained in|competenc|experiencia|conhecimento|conocimiento|"
+                      r"dominio|erfahrung|kenntnis)")
+RE_BIO_TITULO = re.compile(r"(biolog|protein|bioassay|bioanaly|cell|virus|viral|microbiolog|molecular|antibod|"
+                           r"immuno|elisa|pcr|vaccin)")
+
+
+def exige_bio(titulo, texto):
+    """'obrigatório' se a vaga pede experiência em ensaios biológicos/biologia; 'preferencial' se é vantagem"""
+    if RE_BIO_TITULO.search(norm(titulo)):
+        return "obrigatório"
+    t = norm(texto)
+    pior = None
+    for m in RE_BIO.finditer(t):
+        ini = max(t.rfind(".", 0, m.start()), t.rfind("\n", 0, m.start()), m.start() - 220)
+        fins = [x for x in (t.find(".", m.end()), t.find("\n", m.end())) if x != -1]
+        frase = t[max(0, ini):min(fins + [m.end() + 220])]
+        if not RE_SABER.search(frase):
+            continue  # só fala do assunto (ex.: "empresa de biológicos"), não o pede
+        if PALAVRAS_SUAVES.search(frase):
+            pior = pior or "preferencial"
+            continue
+        return "obrigatório"
+    return pior
+
+
 # ---- anos de experiência pedidos
 RE_ANOS = re.compile(
     r"(?:minimum (?:of )?|at least |min\.? |minimo (?:de )?|al menos |pelo menos )?(\d{1,2})\s*\+?\s*"
@@ -715,6 +748,11 @@ def classificar(vaga, perfil):
         partes.append(("Experiência GMP é vantagem", -5))
     if f["industria"] == "preferencial":
         partes.append(("Experiência na indústria é vantagem", -5))
+    f["biologia"] = exige_bio(vaga.get("titulo", ""), desc)
+    if f["biologia"] == "obrigatório":
+        partes.append(("Pede experiência em ensaios biológicos / biologia", -25))
+    elif f["biologia"] == "preferencial":
+        partes.append(("Ensaios biológicos são vantagem", -8))
     total = sum(p for _, p in partes)
     if total > 100:
         partes.append(("Encaixe máximo é 100", 100 - total))
