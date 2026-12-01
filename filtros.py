@@ -645,6 +645,9 @@ RE_INDUSTRIA = re.compile(
 RE_EXPERIENCIA = re.compile(r"(experience|experienced|experiencia|background|track record|worked|working in|"
                             r"erfahrung|ervaring|years|anos|anos de)")
 RE_ACADEMIA_OK = re.compile(r"(academ|universit|or (relevant )?research|research or industr|industry or academ|"
+                            r"industr\w*\s?(or|/|and/or|ou|o)\s?(\w+ )?(research|r&d|investigac|academ|lab)|"
+                            r"(research|investigac\w*|academ\w*)\s?(or|/|and/or|ou|o)\s?(\w+ )?industr|"
+                            r"industria ou investigacao|investigacao ou industria|industria o investigacion|"
                             r"industrial or academic|academic or industrial|or equivalent|ou academ|o academ)")
 
 
