@@ -791,8 +791,9 @@ def linkedin_buscar(cfg, perfil, log, parar):
         for start in range(0, 25 * int(perfil.get("linkedin_paginas", 2)), 25):
             if parar.is_set():
                 return []
-            r = GET(LI_LISTA, params={"keywords": termo, "location": loc, "f_TPR": f"r{dias * 86400}",
-                                      "start": start}, tentativas=2)
+            extra_p = (perfil.get("linkedin_params_por_local") or {}).get(loc, {})
+            r = GET(LI_LISTA, params=dict({"keywords": termo, "location": loc, "f_TPR": f"r{dias * 86400}",
+                                           "start": start}, **extra_p), tentativas=2)
             time.sleep(3)
             if r.status_code == 429:
                 bloqueios += 1
@@ -828,7 +829,8 @@ def linkedin_buscar(cfg, perfil, log, parar):
                     "LinkedIn", emp.get_text(" ", strip=True) if emp else "", titulo,
                     lc.get_text(" ", strip=True) if lc else "", url,
                     (dt.get("datetime") if dt else "") or (dt.get_text(strip=True) if dt else ""),
-                    extra={"tipo": "linkedin", "id": jid})
+                    extra=dict({"tipo": "linkedin", "id": jid},
+                               **({"li_loc": loc, "li_wt": extra_p.get("f_WT")} if extra_p else {})))
             if n < 10:
                 break
         if not pesquisas:

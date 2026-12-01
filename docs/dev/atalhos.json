@@ -1,0 +1,21 @@
+{
+  "termos": ["react", "node.js", "nestjs", "full stack javascript", "typescript"],
+  "portais": [
+    ["ITJobs.pt", "https://www.itjobs.pt/emprego?q={q}"],
+    ["Landing.jobs", "https://landing.jobs/jobs?q={q}"],
+    ["LinkedIn (Portugal)", "https://www.linkedin.com/jobs/search/?keywords={q}&location=Portugal"],
+    ["LinkedIn (remoto, mundo)", "https://www.linkedin.com/jobs/search/?keywords={q}&f_WT=2"],
+    ["Teamlyzer (empresas e salários)", "https://pt.teamlyzer.com/companies/jobs?tags={q}"],
+    ["Remote OK", "https://remoteok.com/remote-{q}-jobs"],
+    ["Remotive", "https://remotive.com/remote-jobs/software-dev?query={q}"],
+    ["We Work Remotely", "https://weworkremotely.com/remote-jobs/search?term={q}"],
+    ["Himalayas", "https://himalayas.app/jobs?q={q}"],
+    ["Wellfound", "https://wellfound.com/jobs?keywords={q}"],
+    ["Glassdoor (Porto)", "https://www.glassdoor.pt/Emprego/porto-{q}-empregos-SRCH_IL.0,5_IC3043413_KO6,30.htm"],
+    ["Net-Empregos (Informática)", "https://www.net-empregos.com/pesquisa-empregos.asp?chaves={q}"]
+  ],
+  "empresas": ["Sword Health", "Talkdesk", "Feedzai", "OutSystems", "Farfetch", "Jumia", "Remote", "Unbabel",
+               "Anchorage Digital", "Coverflex", "Doctolib", "Revolut", "Deel", "Vercel", "Supabase", "Automattic",
+               "GitLab", "Zapier", "Hostelworld", "Blip", "Mercedes-Benz.io", "Natixis in Portugal", "Bosch Portugal",
+               "Smartex", "Codacy", "Probely", "Infraspeak", "Tonic App", "Volkswagen Digital Solutions"]
+}

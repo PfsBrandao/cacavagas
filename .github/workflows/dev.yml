@@ -1,0 +1,46 @@
+name: CaçaVagas Dev
+
+on:
+  schedule:
+    - cron: "41 * * * *"      # de hora a hora (o GitHub falha muitas; por isso cada execução faz várias rondas)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: dev
+  cancel-in-progress: false
+
+jobs:
+  procurar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Pesquisar vagas dev
+        env:
+          CHAVE: ${{ secrets.CHAVE }}
+          PAGINA_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/dev/
+        # uma ronda por hora durante ~5 h e meia; no fim arranca a execução seguinte
+        run: |
+          inicio=$(date +%s)
+          while true; do
+            t0=$(date +%s)
+            git pull -q --ff-only || true
+            python dev/robo.py || echo "ronda falhou; tenta na próxima hora"
+            agora=$(date +%s)
+            [ $(( agora - inicio + 3600 )) -gt 19800 ] && break
+            espera=$(( 3600 - (agora - t0) )); [ $espera -gt 0 ] && sleep $espera
+          done
+      - name: Continuar
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run dev.yml --ref main -R ${{ github.repository }} || true

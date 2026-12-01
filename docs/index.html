@@ -30,8 +30,13 @@ button,select,input{font:inherit;color:inherit}
 html[data-categoria=bar]{--uv:#A3277A;--uv-claro:#F8E6F1}
 html[data-categoria=bar] .topo,html[data-categoria=bar] .croma-cand{background:#2A1630}
 html[data-categoria=bar] .croma .sinal{stroke:#F08BC8}
+html[data-categoria=dev]{--uv:#0B6E78;--uv-claro:#DDF1F2}
+html[data-categoria=dev] .topo,html[data-categoria=dev] .croma-cand{background:#0E1A2B}
+html[data-categoria=dev] .croma .sinal{stroke:#5FE0C0}
 html[data-categoria=bar] .so-quimica{display:none!important}
 html:not([data-categoria=bar]) .so-bar{display:none!important}
+html[data-categoria=dev] .nao-dev{display:none!important}
+html:not([data-categoria=dev]) .so-dev{display:none!important}
 .trocar{color:#fff;opacity:.85;font-size:13px;text-decoration:none;border:1px solid rgba(255,255,255,.35);border-radius:20px;padding:3px 10px;white-space:nowrap}
 .trocar:hover{opacity:1;background:rgba(255,255,255,.1)}
 
@@ -278,8 +283,8 @@ html:not([data-categoria=bar]) .so-bar{display:none!important}
 <div id="app" class="oculto">
 <header class="topo">
   <div class="topo-linha">
-    <h1 class="marca">CaçaVagas<span class="so-bar"> Bar</span></h1>
-    <a class="trocar so-quimica" href="bar.html">🍸 Bar</a><a class="trocar so-bar" href="./">⚗ Química</a>
+    <h1 class="marca">CaçaVagas<span class="so-bar"> Bar</span><span class="so-dev"> Dev</span></h1>
+    <a class="trocar so-quimica nao-dev" href="bar.html">🍸 Bar</a><a class="trocar so-bar" href="./">⚗ Química</a>
     <div class="estado-pesquisa" id="estadoPesquisa"></div>
   </div>
   <div class="croma anima" id="croma" aria-label="Vagas publicadas por dia nos últimos 30 dias"></div>
@@ -317,17 +322,17 @@ html:not([data-categoria=bar]) .so-bar{display:none!important}
       </select>
     </div>
     <div class="grupo">
-      <label class="interruptor so-quimica">Só com ajuda à relocalização <input type="checkbox" id="fReloc"></label>
+      <label class="interruptor so-quimica nao-dev">Só com ajuda à relocalização <input type="checkbox" id="fReloc"></label>
       <label class="interruptor">Só as que ainda não vi <input type="checkbox" id="fNovas"></label>
       <label class="interruptor">Incluir vagas sem data <input type="checkbox" id="fSemData" checked></label>
-      <label class="interruptor so-quimica">Mostrar vagas que pedem PhD <input type="checkbox" id="fPhd"></label>
+      <label class="interruptor so-quimica nao-dev">Mostrar vagas que pedem PhD <input type="checkbox" id="fPhd"></label>
 
     </div>
     <div class="grupo so-quimica">
-      <h3>Setor</h3>
+      <h3><span class="nao-dev">Setor</span><span class="so-dev">Onde</span></h3>
       <select class="campo" id="fSetor"><option value="">Todos os setores</option></select>
     </div>
-    <div class="grupo so-quimica">
+    <div class="grupo so-quimica nao-dev">
       <h3>Países</h3>
       <div class="paises" id="paises"></div>
       <div class="paises-acoes"><button class="ligacao" onclick="selP(1)">Todos</button><button class="ligacao" onclick="selP(['PT'])">Só Portugal</button><button class="ligacao" onclick="selP(0)">Nenhum</button></div>
@@ -381,6 +386,7 @@ const SB='https://bqzinbtdophiyveftctd.supabase.co', SBK='sb_publishable_U1h4r5o
 const PAISES={PT:'Portugal',ES:'Espanha',IE:'Irlanda',GB:'Reino Unido',FR:'França',DE:'Alemanha',NL:'Países Baixos',BE:'Bélgica',LU:'Luxemburgo',CH:'Suíça',AT:'Áustria',IT:'Itália',DK:'Dinamarca',SE:'Suécia',NO:'Noruega',FI:'Finlândia',IS:'Islândia',PL:'Polónia',CZ:'Chéquia',SK:'Eslováquia',HU:'Hungria',SI:'Eslovénia',HR:'Croácia',RO:'Roménia',BG:'Bulgária',GR:'Grécia',CY:'Chipre',MT:'Malta',EE:'Estónia',LV:'Letónia',LT:'Lituânia',RS:'Sérvia',EU:'Vários países','?':'País por confirmar'};
 const LING={de:'alemão',fr:'francês',nl:'neerlandês',it:'italiano',da:'dinamarquês',sv:'sueco',no:'norueguês',fi:'finlandês',pl:'polaco',cs:'checo',hu:'húngaro',el:'grego',ro:'romeno',sk:'eslovaco',sl:'esloveno',hr:'croata',bg:'búlgaro',lt:'lituano',lv:'letão',et:'estónio',ca:'catalão',eu:'basco'};
 const CATEGORIA=document.documentElement.dataset.categoria||'quimica';
+const CHAVE_LOCAL=CATEGORIA==='dev'?'cv_chave_dev':'cv_chave';
 let HORARIO='',RECENTES=false;
 let CONT=[],CHAVE='',VAGAS=[],HOJE='',NIVEL='boa',DIA=null,LIMITE=200,PAISSEL=new Set(Object.keys(PAISES));
 const $=id=>document.getElementById(id);
@@ -392,7 +398,7 @@ function guardarLocal(k,v){try{v===null?localStorage.removeItem(k):localStorage.
 function lerLocal(k){try{return localStorage.getItem(k)}catch(e){return null}}
 
 async function rpc(fn,args={}){
-  const r=await fetch(`${SB}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+SBK,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({p_chave:CHAVE},args))});
+  const r=await fetch(`${SB}/rest/v1/rpc/${CATEGORIA==='dev'?'dev_':''}${fn}`,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+SBK,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({p_chave:CHAVE},args))});
   const t=await r.text();
   if(!r.ok){if(t.includes('chave'))sair();throw new Error(t)}
   return t?JSON.parse(t):null}
@@ -401,12 +407,12 @@ async function rpc(fn,args={}){
 function iniciar(){
   const m=location.hash.match(/k=([^&]+)/);
   if(/novas/.test(location.hash)){RECENTES=true;if(!m)history.replaceState(null,'',location.pathname)}
-  if(m){CHAVE=decodeURIComponent(m[1]);guardarLocal('cv_chave',CHAVE);history.replaceState(null,'',location.pathname)}
-  else CHAVE=lerLocal('cv_chave')||'';
+  if(m){CHAVE=decodeURIComponent(m[1]);guardarLocal(CHAVE_LOCAL,CHAVE);history.replaceState(null,'',location.pathname)}
+  else CHAVE=lerLocal(CHAVE_LOCAL)||'';
   if(!CHAVE){$('entrada').classList.remove('oculto');return}
   $('app').classList.remove('oculto');carregar()}
-function entrar(){CHAVE=$('chaveIn').value.trim();if(!CHAVE)return;guardarLocal('cv_chave',CHAVE);$('entrada').classList.add('oculto');$('app').classList.remove('oculto');carregar()}
-function sair(){guardarLocal('cv_chave',null);CHAVE='';$('app').classList.add('oculto');$('entrada').classList.remove('oculto');avisar('A chave não é válida. Escreve-a de novo.')}
+function entrar(){CHAVE=$('chaveIn').value.trim();if(!CHAVE)return;guardarLocal(CHAVE_LOCAL,CHAVE);$('entrada').classList.add('oculto');$('app').classList.remove('oculto');carregar()}
+function sair(){guardarLocal(CHAVE_LOCAL,null);CHAVE='';$('app').classList.add('oculto');$('entrada').classList.remove('oculto');avisar('A chave não é válida. Escreve-a de novo.')}
 
 async function carregar(){
   try{
@@ -447,7 +453,7 @@ function passaBase(v,ignorarData,nivel=NIVEL){
   if(nivel==='perfeita'&&v.nivel!=='perfeita')return false;
   if(nivel==='boa'&&v.nivel==='descartada')return false;
   if(v.nivel==='phd'&&(!$('fPhd').checked||nivel==='perfeita'))return false;
-  if(!PAISSEL.has(v.pais||'?'))return false;
+  if(CATEGORIA!=='dev'&&!PAISSEL.has(v.pais||'?'))return false;
   if($('fSetor').value&&((v.flags||{}).setor||'Outros')!==$('fSetor').value)return false;
   if($('fReloc').checked&&(v.flags||{}).relocalizacao!=='sim')return false;
   if($('fNovas').checked&&v.estado!=='nova')return false;
@@ -518,6 +524,7 @@ function cartao(v,modo){
   if(v.nivel==='descartada')m.push(`<span class="m mau">Fora dos teus filtros: ${esc((f.motivos_descartada||[]).join(', '))}</span>`);
   if(!v.aberta)m.push(`<span class="m mau">Fechada${v.motivo_fechada?': '+esc(v.motivo_fechada):''}</span>`);
   if(f.metro)m.push(`<span class="m ok">Metro ${esc(f.metro)} · ~${f.metro_m<1000?f.metro_m+' m':(f.metro_m/1000).toFixed(1)+' km'}</span>`);
+  (f.etiquetas||[]).forEach(([t,c])=>m.push(`<span class="m ${c||''}">${esc(t)}</span>`));
   if(f.eventos)m.push('<span class="m ok">Eventos / pontual</span>');
   if(f.horario)m.push(`<span class="m">${esc({'part-time':'Part-time','full-time':'Full-time','ambos':'Full-time ou part-time'}[f.horario]||f.horario)}</span>`);
   if(f.biologia==='obrigatório')m.push('<span class="m av">Pede ensaios biológicos</span>');
