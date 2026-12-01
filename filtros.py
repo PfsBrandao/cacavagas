@@ -363,6 +363,9 @@ def exige_phd(titulo, texto):
                  r"doutorand|doktorand)", tt):
         return "obrigatório"
     t = norm(texto)
+    # abreviaturas com pontos ("Ph.D. or M.Sc.") partiam a frase a meio e escondiam a alternativa
+    t = re.sub(r"(?<![a-z])ph\.\s?d\.?", "phd", t)
+    t = re.sub(r"(?<![a-z])([mb])\.\s?(sc|s|a|eng)\.?(?![a-z])", lambda m: m.group(1) + m.group(2), t)
     pior = None
     for m in RE_PHD.finditer(t):
         ini = max(t.rfind(".", 0, m.start()), t.rfind("\n", 0, m.start()), m.start() - 160)
