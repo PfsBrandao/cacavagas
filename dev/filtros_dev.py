@@ -44,6 +44,14 @@ RE_SO_NOUTRO_PAIS = re.compile(
     r"[a-z]+ state)|(authorized|eligible) to work in (the )?(us|united states|canada|uk)|"
     r"(est|pst|cst|mst|eastern|pacific|central) time zone (required|hours)|"
     r"overlap with (us|est|pst) (hours|time)|\bw-?2\b|green card|us citizen)")
+RE_ABERTO = re.compile(r"(anywhere|worldwide|global(ly)?|\beurope\b|european|\bemea\b|\beu\b|eu-based|eu based|"
+                       r"\bcet\b|\bcest\b|\bgmt\b|\bwet\b|\butc\s?[+-]?\s?[0-2]\b|portugal|lisbon|porto|"
+                       r"any country|any location|location[- ]independent|remote from any)")
+RE_TITULO_REGIAO = re.compile(r"(\blatam\b|latin america|\bbrazil|brasil|\bindia\b|\bapac\b|\bus only|\busa\b|"
+                              r"\bcanada\b|mexico|argentina|colombia|philippines|\bus\b remote|remote us|"
+                              r"\(us\)|- us\b|\bnorth america)")
+RE_TITULO_LINGUA = re.compile(r"(developpeur|sviluppatore|desarrollador|entwickler|ontwikkelaar|programista|"
+                              r"utvecklare|udvikler|kehittaja|\(h/f\)|\(f/h\)|\(h/m\)|ingeniero|ingenieur)")
 RE_CONTRACTOR = re.compile(r"(\bb2b\b|contractor|freelanc|recibos? verdes|prestacao de servicos|independent contractor|"
                            r"\b1099\b|contract role|contract position|day rate|daily rate)")
 RE_CONTRATO_TRAB = re.compile(r"(contrato de trabalho|sem termo|efetiv|permanent|full[- ]time employee|"
@@ -70,9 +78,9 @@ RE_DINHEIRO = re.compile(
 SIMBOLOS = {"€": "EUR", "eur": "EUR", "euro": "EUR", "euros": "EUR", "$": "USD", "usd": "USD", "us$": "USD",
             "£": "GBP", "gbp": "GBP", "chf": "CHF", "cad": "CAD", "aud": "AUD", "pln": "PLN", "sek": "SEK",
             "dkk": "DKK", "nok": "NOK"}
-RE_CONTEXTO_SALARIO = re.compile(r"(salar|salary|remunerac|vencimento|compensation|pay\b|base pay|ote|ordenado|"
+RE_CONTEXTO_SALARIO = re.compile(r"(salar|salary|remunerac|vencimento|compensation|\bpay\b|base pay|\bote\b|ordenado|"
                                  r"package|pacote|bruto|gross|annual|anual|per year|/year|/ano|p\.a\.|a year|"
-                                 r"per month|/month|/mes|mensal|monthly|k\b|€|\$|£)")
+                                 r"per month|/month|/mes|mensal|monthly|€|\$|£)")
 
 
 def _numero(txt, k):
@@ -103,6 +111,8 @@ def salario(texto, pais, dados=None):
         ctx = t[max(0, m.start() - 80):m.end() + 40]
         if not RE_CONTEXTO_SALARIO.search(ctx):
             continue
+        if re.match(r"401\s?\(?k", t[m.start("a"):m.start("a") + 7]):
+            continue  # plano de reforma americano "401k", não é salário
         try:
             a = _numero(m.group("a"), m.group("k") or (k and not m.group("b")))
             b = _numero(m.group("b"), m.group("k2") or m.group("k")) if m.group("b") else a
@@ -251,12 +261,23 @@ def classificar(v, perfil):
             confirmar = True
             etiquetas.append(["Confirmar regime", "av"])
     else:
+        europa_loc = F.detetar_pais(v.get("local") or "", None)[1] if v.get("local") else False
         if mod != "remoto":
             motivos.append("fora de Portugal e não é full remote")
+        elif RE_TITULO_REGIAO.search(norm(titulo)):
+            motivos.append("remoto só para quem vive noutro país")
+        elif not RE_ABERTO.search(t):
+            if pais != "REMOTO" and (pais == "?" or not europa_loc):
+                motivos.append("remoto só para quem vive noutro país")
+            else:
+                confirmar = True
+                etiquetas.append(["Full remote · confirmar se aceita Portugal", "av"])
         elif RE_SO_NOUTRO_PAIS.search(t) or "candidates must be located in:" in t:
             motivos.append("remoto só para quem vive noutro país")
         else:
             etiquetas.append(["Full remote", "ok"])
+    if RE_TITULO_LINGUA.search(norm(titulo)):
+        motivos.append("anúncio noutra língua")
     if confirmar:
         partes.append(("Falta confirmar regime/deslocações", -10))
 
