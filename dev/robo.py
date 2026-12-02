@@ -214,6 +214,7 @@ def main():
     limite = datetime.now(timezone.utc) - timedelta(days=14)
     velhas = [{"id": k, "motivo": "deixou de aparecer nas pesquisas"} for k, r in conhecidas.items()
               if r.get("aberta") and k not in tocar and r.get("ultimo_visto")
+              and (r.get("extra") or {}).get("tipo") != "manual"
               and datetime.fromisoformat(r["ultimo_visto"].replace("Z", "+00:00")) < limite]
     if velhas:
         rpc("robo_fechar", itens=velhas)

@@ -143,6 +143,18 @@ html:not([data-categoria=dev]) .so-dev{display:none!important}
 .anuncio{display:none;margin-top:10px;padding:12px 14px;background:var(--fundo);border-radius:10px;font-size:14px;white-space:pre-wrap;max-height:55vh;overflow:auto;line-height:1.55}
 .anuncio.aberto{display:block}
 .nota{width:100%;margin-top:9px;border:1px solid var(--linha);border-radius:10px;padding:8px 10px;font-size:14px;background:var(--fundo)}
+.form-manual{background:var(--papel);border:1px solid var(--linha);border-radius:var(--raio);padding:14px;margin:8px 0 14px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-manual label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--cinza);font-weight:500}
+.form-manual .largo{grid-column:1/-1}
+.form-manual .botoes{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
+@media (max-width:600px){.form-manual{grid-template-columns:1fr}}
+.rejeicoes{margin-top:26px}
+.rejeicoes h3{font-size:17px;margin:0 0 8px;font-weight:650}
+.rej-linha{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 12px;border-bottom:1px solid var(--linha);background:var(--papel)}
+.rej-linha:first-of-type{border-radius:12px 12px 0 0}.rej-linha:last-child{border-radius:0 0 12px 12px;border-bottom:0}
+.rej-linha b{font-weight:600;font-size:14.5px}.rej-linha span{color:var(--cinza);font-size:13px}
+.rej-linha .quando{text-align:right;color:var(--vermelho);font-weight:600;font-size:13px;white-space:nowrap}
+.rej-lista{border:1px solid var(--linha);border-radius:12px;overflow:hidden}
 .vazio{padding:46px 20px;text-align:center;color:var(--cinza);border:1.5px dashed var(--linha);border-radius:var(--raio)}
 .vazio b{color:var(--tinta)}
 .mais{display:flex;margin:14px auto}
@@ -363,9 +375,24 @@ html:not([data-categoria=dev]) .so-dev{display:none!important}
 
   <section id="p-guardadas" class="oculto pagina-larga"><div class="cabeca-lista"><h2>Guardadas</h2></div><div id="listaGuard"></div></section>
   <section id="p-candidaturas" class="oculto pagina-larga">
-    <div class="cabeca-lista"><h2>Candidaturas</h2><button class="ligacao oculto" id="limparFase" onclick="escolherFase(null)">Ver todas</button></div>
+    <div class="cabeca-lista"><h2>Candidaturas</h2><button class="ligacao oculto" id="limparFase" onclick="escolherFase(null)">Ver todas</button>
+      <button class="btn principal" style="margin-left:auto" onclick="abrirManual()">+ Adicionar candidatura</button></div>
+    <form class="form-manual oculto" id="formManual" onsubmit="guardarManual(event)">
+      <label class="largo">Cargo *<input class="campo" name="titulo" required maxlength="300" placeholder="Ex.: Analytical Chemist"></label>
+      <label>Empresa *<input class="campo" name="empresa" required maxlength="200"></label>
+      <label>Local<input class="campo" name="local" maxlength="200" placeholder="Cidade, país"></label>
+      <label class="largo">Link do anúncio (opcional)<input class="campo" name="url" type="url" placeholder="https://…"></label>
+      <label>Candidatei-me a<input class="campo" name="data_candidatura" type="date" required></label>
+      <label>Fase atual<select class="campo" name="fase" onchange="$('dataFase').classList.toggle('oculto',this.value==='enviada')">
+        <option value="enviada">Enviada</option><option value="resposta">Resposta</option><option value="entrevista">Entrevista</option>
+        <option value="proposta">Proposta</option><option value="rejeitada">Rejeitada</option></select></label>
+      <label class="largo oculto" id="dataFase">Data desta fase<input class="campo" name="data_fase" type="date"></label>
+      <label class="largo">Notas<input class="campo" name="nota" maxlength="4000" placeholder="Onde te candidataste, contacto…"></label>
+      <div class="botoes"><button type="button" class="btn" onclick="abrirManual(false)">Cancelar</button><button class="btn principal">Guardar</button></div>
+    </form>
     <div class="croma-cand" id="cromaCand"></div>
     <div id="listaCand"></div>
+    <div class="rejeicoes oculto" id="rejeicoes"><h3>Rejeições <small id="nRej" style="color:var(--cinza);font-weight:500"></small></h3><div class="rej-lista" id="listaRej"></div></div>
   </section>
   <section id="p-sites" class="oculto pagina-larga">
     <div class="cabeca-lista"><h2>Mais sites</h2></div>
@@ -546,24 +573,25 @@ function cartao(v,modo){
   const local=(v.local||'').slice(0,90)+(pais&&v.pais!=='?'&&!norm(v.local).includes(norm(pais))?(v.local?', ':'')+pais:'');
   const quando=v.publicado?`Publicada ${haQuanto(n)} (${dmy(v.publicado)})`:'Sem data de publicação';
   const det=detetada(v.primeiro_visto);
-  const guard=v.estado==='guardada';
+  const guard=v.estado==='guardada',manual=!!f.manual;
+  if(manual)m.unshift('<span class="m">Adicionada por ti</span>');
   const acoes=modo==='cand'
-    ?`<button class="btn" onclick="estado('${v.id}','guardada')">Voltar a guardadas</button>`
+    ?(manual?`<button class="btn" onclick="apagarManual('${v.id}')">${ico('fechar')}Apagar</button>`:`<button class="btn" onclick="estado('${v.id}','guardada')">Voltar a guardadas</button>`)
     :`<button class="btn ${guard?'ativo':''}" onclick="estado('${v.id}','${guard?'vista':'guardada'}')" aria-pressed="${guard}" aria-label="${guard?'Guardada':'Guardar'}" title="${guard?'Retirar das guardadas':'Guardar'}">${ico(guard?'estrela-cheia':'estrela')}<span class="txt-guardar">${guard?'Guardada':'Guardar'}</span></button>
       <button class="btn" onclick="estado('${v.id}','candidatei')">${ico('enviado')}Candidatei-me</button>`;
   return `<article class="vaga ${v.nivel}" data-id="${v.id}" data-modo="${modo}">
     <div class="vaga-topo">
       ${v.estado==='nova'?'<span class="nova-ponto" title="Ainda não vista"></span>':''}
-      <h3><a href="${esc(v.url)}" target="_blank" rel="noopener" onclick="vista('${v.id}')">${esc(v.titulo)}</a></h3>
-      <button class="encaixe" onclick="porque(this)" title="Porquê este encaixe?" aria-label="Encaixe ${v.pontuacao} de 100. Ver porquê"><b>${v.pontuacao}</b><small>encaixe ⓘ</small></button>
+      <h3>${v.url?`<a href="${esc(v.url)}" target="_blank" rel="noopener" onclick="vista('${v.id}')">${esc(v.titulo)}</a>`:esc(v.titulo)}</h3>
+      ${manual?'':`<button class="encaixe" onclick="porque(this)" title="Porquê este encaixe?" aria-label="Encaixe ${v.pontuacao} de 100. Ver porquê"><b>${v.pontuacao}</b><small>encaixe ⓘ</small></button>`}
     </div>
     <div class="empresa">${esc(v.empresa||'Empresa não indicada')}</div>
-    <div class="onde"><span>${ico('pino')}${esc(local||'Local por confirmar')}</span><span>${ico('cal')}${quando}</span>${det?`<span>${ico('relogio')}Detetada ${det}</span>`:''}</div>
+    <div class="onde">${local||!manual?`<span>${ico('pino')}${esc(local||'Local por confirmar')}</span>`:''}${manual?'':`<span>${ico('cal')}${quando}</span>`}${det&&!manual?`<span>${ico('relogio')}Detetada ${det}</span>`:''}${manual&&v.data_candidatura?`<span>${ico('cal')}Candidatura a ${dmy(v.data_candidatura)}</span>`:''}</div>
     ${comp.length?`<div class="cv">Do teu CV: <b>${esc(comp.join(', '))}</b></div>`:''}
     <div class="marcas">${m.join('')}</div>
     ${modo?`<input class="nota" placeholder="Notas: contacto, entrevista, salário…" value="${esc(v.nota||'')}" onchange="nota('${v.id}',this.value)">`:''}
     <div class="acoes">${acoes}<span class="esp"></span>
-      <button class="btn so-icone" onclick="detalhe('${v.id}',this)" title="Ler o anúncio aqui" aria-label="Ler o anúncio">${ico('texto')}<span class="txt-longo">Ler anúncio</span></button>
+      ${manual?'':`<button class="btn so-icone" onclick="detalhe('${v.id}',this)" title="Ler o anúncio aqui" aria-label="Ler o anúncio">${ico('texto')}<span class="txt-longo">Ler anúncio</span></button>`}
       ${modo!=='cand'?`<button class="btn so-icone" onclick="estado('${v.id}','escondida')" title="Esconder esta vaga" aria-label="Esconder esta vaga">${ico('fechar')}</button>`:''}
     </div>
     <div class="porque">${porqueHTML(v)}</div>
@@ -595,10 +623,15 @@ function render(){
   $('lista').innerHTML=h;
   const gu=VAGAS.filter(v=>v.estado==='guardada').sort((a,b)=>(b.publicado||'').localeCompare(a.publicado||''));
   const ca=VAGAS.filter(v=>v.estado==='candidatei').sort((a,b)=>(b.data_candidatura||'').localeCompare(a.data_candidatura||''));
-  cromaCandidaturas(ca);const caF=FASE?ca.filter(v=>faseDe(v)===FASE):ca;
+  cromaCandidaturas(ca);const caF=FASE?ca.filter(v=>faseDe(v)===FASE):ca.filter(v=>faseDe(v)!=='rejeitada');
+  const rej=ca.filter(v=>faseDe(v)==='rejeitada').map(v=>{const fs=v.fases||{};const real=!!fs.rejeitada;
+    return {v,real,data:real?fs.rejeitada:(v.data_candidatura||'')}}).sort((a,b)=>b.data.localeCompare(a.data));
+  $('rejeicoes').classList.toggle('oculto',!rej.length||FASE==='rejeitada');$('nRej').textContent=rej.length||'';
+  $('listaRej').innerHTML=rej.map(({v,real,data})=>`<div class="rej-linha"><b>${esc(v.titulo)}</b><span class="quando">${real?'Rejeitada a '+dmy(data):'Sem resposta'}</span>
+    <span>${esc(v.empresa||'')}${v.data_candidatura?' · candidatura a '+dmy(v.data_candidatura):''}</span><span>${real?'':'há mais de 30 dias'}</span></div>`).join('');
   $('nGuard').textContent=gu.length||'';$('nCand').textContent=ca.length||'';
   $('listaGuard').innerHTML=gu.length?gu.map(v=>cartao(v,'g')).join(''):'<div class="vazio"><b>Ainda não guardaste vagas.</b><br>Toca em Guardar numa vaga para a encontrares aqui.</div>';
-  $('listaCand').innerHTML=caF.length?caF.map(v=>cartao(v,'cand')).join(''):ca.length?'<div class="vazio">Nenhuma candidatura nesta fase.</div>':'<div class="vazio"><b>Sem candidaturas registadas.</b><br>Quando te candidatares, toca em Candidatei-me para acompanhares aqui.</div>'}
+  $('listaCand').innerHTML=caF.length?caF.map(v=>cartao(v,'cand')).join(''):ca.length?'<div class="vazio">Nenhuma candidatura '+(FASE?'nesta fase.':'em curso. As rejeitadas estão em baixo.')+'</div>':'<div class="vazio"><b>Sem candidaturas registadas.</b><br>Toca em Candidatei-me numa vaga, ou em Adicionar candidatura para as que fizeste noutros sites.</div>'}
 
 const sincroTexto=(a,b)=>$(a).addEventListener('input',()=>{$(b).value=$(a).value;LIMITE=200;render()});
 sincroTexto('fTexto','fTextoTel');sincroTexto('fTextoTel','fTexto');
@@ -669,6 +702,16 @@ async function estado(id,e){
     avisar({guardada:'Guardada',candidatei:'Registada nas candidaturas',escondida:'Escondida da lista',vista:'Retirada das guardadas'}[e]||'Feito')}
   catch(x){avisar('Não foi possível guardar a alteração. Tenta de novo.')}}
 function vista(id){const v=VAGAS.find(x=>x.id===id);if(v&&v.estado==='nova'){v.estado='vista';rpc('pagina_marcar',{p_id:id,p_estado:'vista'}).catch(()=>{})}}
+function abrirManual(abrir=true){const f=$('formManual');f.classList.toggle('oculto',!abrir);
+  if(abrir){f.reset();f.data_candidatura.value=HOJE||new Date().toISOString().slice(0,10);f.data_fase.value=f.data_candidatura.value;
+    $('dataFase').classList.add('oculto');f.titulo.focus()}}
+async function guardarManual(e){e.preventDefault();const f=e.target,b=f.querySelector('.botoes .principal');b.disabled=true;
+  const d=Object.fromEntries(new FormData(f).entries());
+  try{await rpc('pagina_adicionar',{p_v:d,p_categoria:CATEGORIA});abrirManual(false);await carregar();
+    avisar(d.fase==='rejeitada'?'Adicionada às rejeições':'Candidatura adicionada')}
+  catch(err){avisar('Não foi possível guardar. Confirma o cargo, a empresa e as datas.')}finally{b.disabled=false}}
+async function apagarManual(id){const v=VAGAS.find(x=>x.id===id);if(!v||!confirm(`Apagar “${v.titulo}” das candidaturas?`))return;
+  try{await rpc('pagina_apagar',{p_id:id});VAGAS=VAGAS.filter(x=>x.id!==id);render();avisar('Candidatura apagada')}catch(e){avisar('Não foi possível apagar.')}}
 async function nota(id,t){try{await rpc('pagina_marcar',{p_id:id,p_nota:t});const v=VAGAS.find(x=>x.id===id);if(v)v.nota=t;avisar('Nota guardada')}catch(e){avisar('Não foi possível guardar a nota.')}}
 async function detalhe(id,b){
   const d=b.closest('.vaga').querySelector('.anuncio'),abrir=!d.classList.contains('aberto');
