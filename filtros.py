@@ -628,8 +628,9 @@ def exige_gmp(texto):
         if not re.search(r"(experience|experiencia|background|track record|worked|working in|proven|hands-on|"
                          r"anos|years|ervaring|erfahrung)", frase):
             continue  # é só uma tarefa do cargo ("trabalhar segundo GMP"), não um requisito de experiência
-        if PALAVRAS_SUAVES.search(frase):
-            pior = pior or "preferencial"
+        if PALAVRAS_SUAVES.search(frase) or re.search(r"(or (any )?other regulated|or similar|or equivalent|"
+                                                     r"ou similar|ou equivalente|o similar)", frase):
+            pior = pior or "preferencial"  # GMP é só uma das opções aceites
             continue
         return "obrigatório"
     return pior
