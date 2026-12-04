@@ -357,6 +357,12 @@ html:not([data-categoria=dev]) .so-dev{display:none!important}
       <input class="campo" id="fTextoTel" type="search" placeholder="Procurar cargo, empresa, cidade">
       <button class="btn" onclick="folha(true)"><svg><use href="#i-filtro"/></svg>Filtros</button>
     </div>
+    <div class="horario so-bar" id="segZona" role="group" aria-label="Onde" style="margin-bottom:8px">
+      <button data-z="porto" aria-pressed="true">Porto <small id="zPorto"></small></button>
+      <button data-z="internacional" aria-pressed="false">Internacional <small id="zIntl"></small></button>
+      <button data-z="cruzeiro" aria-pressed="false">Cruzeiros <small id="zCruz"></small></button>
+      <button data-z="lab" aria-pressed="false">Lab <small id="zLab"></small></button>
+    </div>
     <div class="horario so-bar" id="segHorario" role="group" aria-label="Horário">
       <button data-h="" aria-pressed="true">Todas <small id="hTodas"></small></button>
       <button data-h="part" aria-pressed="false">Part-time <small id="hPart"></small></button>
@@ -414,7 +420,7 @@ const PAISES={PT:'Portugal',ES:'Espanha',IE:'Irlanda',GB:'Reino Unido',FR:'Fran�
 const LING={de:'alemão',fr:'francês',nl:'neerlandês',it:'italiano',da:'dinamarquês',sv:'sueco',no:'norueguês',fi:'finlandês',pl:'polaco',cs:'checo',hu:'húngaro',el:'grego',ro:'romeno',sk:'eslovaco',sl:'esloveno',hr:'croata',bg:'búlgaro',lt:'lituano',lv:'letão',et:'estónio',ca:'catalão',eu:'basco'};
 const CATEGORIA=document.documentElement.dataset.categoria||'quimica';
 const CHAVE_LOCAL=CATEGORIA==='dev'?'cv_chave_dev':'cv_chave';
-let HORARIO='',RECENTES=false;
+let HORARIO='',RECENTES=false,ZONA='porto';
 let CONT=[],CHAVE='',VAGAS=[],HOJE='',NIVEL='boa',DIA=null,LIMITE=200,PAISSEL=new Set(Object.keys(PAISES));
 const $=id=>document.getElementById(id);
 const esc=s=>(s??'').toString().replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -480,10 +486,11 @@ function passaBase(v,ignorarData,nivel=NIVEL){
   if(nivel==='perfeita'&&v.nivel!=='perfeita')return false;
   if(nivel==='boa'&&v.nivel==='descartada')return false;
   if(v.nivel==='phd'&&(!$('fPhd').checked||nivel==='perfeita'))return false;
-  if(CATEGORIA!=='dev'&&!PAISSEL.has(v.pais||'?'))return false;
+  if(CATEGORIA==='quimica'&&!PAISSEL.has(v.pais||'?'))return false;
   if($('fSetor').value&&((v.flags||{}).setor||'Outros')!==$('fSetor').value)return false;
   if($('fReloc').checked&&(v.flags||{}).relocalizacao!=='sim')return false;
   if($('fNovas').checked&&v.estado!=='nova')return false;
+  if(CATEGORIA==='bar'&&ZONA&&((v.flags||{}).zona||'porto')!==ZONA)return false;
   if(CATEGORIA==='bar'&&HORARIO){const x=(v.flags||{}).horario;
     if(HORARIO==='part'&&!(x==='part-time'||x==='ambos'||x==='part-time / extras'))return false;
     if(HORARIO==='full'&&!(x==='full-time'||x==='ambos'))return false;
@@ -599,12 +606,16 @@ function cartao(v,modo){
     <div class="anuncio"></div>
   </article>`}
 
+document.querySelectorAll('#segZona button').forEach(b=>b.onclick=()=>{ZONA=b.dataset.z;
+  document.querySelectorAll('#segZona button').forEach(x=>x.setAttribute('aria-pressed',x===b));LIMITE=200;render()});
 document.querySelectorAll('#segHorario button').forEach(b=>b.onclick=()=>{HORARIO=b.dataset.h;
   document.querySelectorAll('#segHorario button').forEach(x=>x.setAttribute('aria-pressed',x===b));LIMITE=200;render()});
 function render(){
   cromatograma();
   if(CATEGORIA==='bar'){const g=HORARIO,c=h=>{HORARIO=h;const n=juntar(VAGAS.filter(v=>passaBase(v,false))).length;return n};
-    $('hTodas').textContent=c('');$('hPart').textContent=c('part');$('hFull').textContent=c('full');$('hEv').textContent=c('eventos');HORARIO=g}
+    $('hTodas').textContent=c('');$('hPart').textContent=c('part');$('hFull').textContent=c('full');$('hEv').textContent=c('eventos');HORARIO=g;
+    const gz=ZONA,cz=z=>{ZONA=z;const n=juntar(VAGAS.filter(v=>passaBase(v,false))).length;return n||''};
+    $('zPorto').textContent=cz('porto');$('zIntl').textContent=cz('internacional');$('zCruz').textContent=cz('cruzeiro');$('zLab').textContent=cz('lab');ZONA=gz}
   const r=filtrar(),o=$('fOrdem').value;
   const contar=n=>juntar(VAGAS.filter(v=>passaBase(v,false,n))).length;
   $('cPerf').textContent=contar('perfeita');$('cBoa').textContent=contar('boa');$('cTodas').textContent=contar('todas');

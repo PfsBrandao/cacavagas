@@ -378,3 +378,127 @@ def classificar(v, geo, lista):
     v["flags"], v["pontuacao"] = f, total
     v["nivel"] = "descartada" if motivos else "perfeita"
     return v
+
+
+# ===================================================================== internacional, cruzeiros e laboratório de bebidas
+# Vão para a mesma página do bar, com filtros próprios (Internacional / Cruzeiros / Lab). Nunca são "perfeitas":
+# chegam no resumo diário, para não encher o telemóvel.
+TERMOS_INTL = ["head bartender", "mixologist", "cocktail bartender", "bar manager", "bartender luxury hotel",
+               "senior bartender"]
+TERMOS_LAB = ["beverage development", "drinks innovation", "beverage innovation", "drinks developer",
+              "bar development", "flavourist", "beverage technologist", "liquid development"]
+TERMOS_CRUZEIRO = ["cruise ship bartender", "bartender cruise", "cruise bar"]
+LOCAIS_INTL = ["European Union", "Switzerland", "United Kingdom", "Norway"]
+
+TITULOS_LAB = ["beverage", "drinks", "drink", "flavour", "flavor", "flavourist", "flavorist", "mixolog", "liquid",
+               "bebidas", "aromas", "cocktail", "spirits", "bar"]
+RE_LAB = re.compile(r"(\br&d\b|research (and|&) development|innovation|inovacao|innovacion|\bdevelop(ment|er)\b|"
+                    r"\blab(oratory|oratorio)?\b|liquid development|flavou?rist|flavou?r (chemist|scientist|development)|"
+                    r"desenvolvimento de (bebidas|produto)|i&d|bar lab|beverage technolog|food technolog)")
+RE_CRUZEIRO = re.compile(r"(cruise|cruzeiro|crucero|crociera|kreuzfahrt|on ?board|at sea|ship|navio|vessel|"
+                         r"royal caribbean|msc cruises|carnival|celebrity cruises|viking|norwegian cruise|princess cruises|"
+                         r"costa crociere|aida cruises|tui cruises|virgin voyages|silversea|regent seven seas|oceania cruises|"
+                         r"holland america|seabourn|ponant|explora journeys|disney cruise|cunard|windstar|star clippers|"
+                         r"hurtigruten|havila|azamara|scenic|uniworld|amawaterways|riverside)")
+RE_LUXO = re.compile(r"(5[- ]?star|five[- ]star|5\s?estrelas|cinco estrelas|luxury|luxo|lujo|michelin|world'?s 50 best|"
+                     r"50 best bars|top 50|forbes|relais|leading hotels|aman\b|four seasons|mandarin oriental|ritz|"
+                     r"rosewood|belmond|six senses|peninsula|bulgari|cheval blanc|oetker|raffles|fairmont|"
+                     r"waldorf|st\.? regis|edition hotel|soho house|nobu|palace|grand hotel)")
+RE_BENEFICIOS = re.compile(r"(tips|gorjetas|propinas|service charge|accommodation|alojamento|alojamiento|housing|"
+                           r"live[- ]in|staff (housing|room)|meals included|refeicoes|comidas incluidas|relocation)")
+RE_SALARIO_BAR = re.compile(r"(€|eur|euros?|£|gbp|chf|\$|usd)\s?\d|\d[\d.,]*\s?(€|eur|euros?|£|gbp|chf|usd)")
+
+
+def titulo_intl(t, desc=""):
+    n = F.norm(t)
+    if any(F.contem_termo(n, x) for x in ("cozinh", "chef de cuisine", "commis", "sous chef", "pastry", "waiter",
+                                          "server", "housekeep", "receptionist", "sales", "marketing manager")):
+        return False
+    if titulo_bar(t, desc):
+        return True
+    return any(x in n for x in TITULOS_LAB) and bool(RE_LAB.search(n + " " + F.norm(desc or "")[:3000]))
+
+
+def pesquisar_internacional(log, parar):
+    """LinkedIn (Europa + Portugal para laboratório de bebidas + cruzeiros em qualquer lado)"""
+    perfil = {"termos_titulo": TITULOS + TITULOS_LAB, "excluir_titulo": [], "termos_pesquisa_portais": TERMOS_INTL + TERMOS_LAB,
+              "termos_pesquisa_pt": TERMOS_LAB[:4], "termos_pesquisa_es": [], "linkedin_locais": LOCAIS_INTL,
+              "linkedin_paginas": 1, "linkedin_detalhes": 25, "linkedin_dias": 14}
+    vagas = []
+    try:
+        v = S.linkedin_buscar({}, perfil, log, parar)
+        perfil_c = dict(perfil, termos_pesquisa_portais=TERMOS_CRUZEIRO, termos_pesquisa_pt=[],
+                        linkedin_locais=["Worldwide"])
+        v += S.linkedin_buscar({}, perfil_c, log, parar)
+        v = [x for x in v if titulo_intl(x["titulo"], x.get("descricao", ""))]
+        log(f"✓ LinkedIn (bar internacional): {len(v)}")
+        for x in v:
+            x["_intl"] = True
+        vagas += v
+    except Exception as e:  # noqa
+        log(f"✗ LinkedIn (bar internacional): {e}")
+    return vagas
+
+
+def classificar_internacional(v):
+    titulo, desc = v.get("titulo", ""), v.get("descricao") or ""
+    t = F.norm(titulo + "\n" + desc + "\n" + (v.get("empresa") or ""))
+    pais, europa = F.detetar_pais(v.get("local") or "", v.get("pais") if v.get("pais") not in (None, "?") else None)
+    cruzeiro = bool(RE_CRUZEIRO.search(F.norm(titulo + " " + (v.get("empresa") or "") + " " + desc[:1500])))
+    lab = bool(RE_LAB.search(F.norm(titulo))) or (bool(RE_LAB.search(t)) and
+                                                  any(x in F.norm(titulo) for x in ("development", "innovation",
+                                                                                    "flavour", "flavor", "r&d", "lab")))
+    zona = "cruzeiro" if cruzeiro else ("lab" if lab else "internacional")
+    f = {"verificado": len(desc) > 200, "metro_verif": True, "zona": zona, "lab": lab,
+         "setor": {"cruzeiro": "Cruzeiros", "lab": "Laboratório de bebidas", "internacional": "Bar internacional"}[zona]}
+    motivos, partes, etiquetas = [], [("Ponto de partida", 50)], []
+    etiquetas.append([{"cruzeiro": "Cruzeiro", "lab": "Lab / I&D de bebidas", "internacional": "Internacional"}[zona], "uv"])
+
+    # onde: Europa (UE/EEE/Suíça); Reino Unido só com patrocínio de visto; cruzeiros em qualquer lado
+    if not cruzeiro:
+        if pais == "PT" and not lab:
+            motivos.append("em Portugal só contam as do Porto com metro")
+        elif not europa or pais == "?":
+            motivos.append("fora da Europa")
+        elif pais == "GB":
+            if F.visto_uk(desc) == "sim":
+                etiquetas.append(["Patrocina visto UK", "ok"])
+            else:
+                motivos.append("Reino Unido sem patrocínio de visto")
+    f["pais_vaga"] = pais
+
+    # línguas: português, inglês e espanhol
+    ling = F.linguas_exigidas(desc, ["pt", "en", "es"]) if desc else {}
+    la = F.lingua_do_texto(desc) if desc else None
+    if any(n == "obrigatório" for n in ling.values()) or (la and la not in ("pt", "en", "es")):
+        motivos.append("exige outra língua")
+    f["linguas"] = ling
+
+    n = F.norm(titulo)
+    if any(F.contem_termo(n, x) for x in ("head bartender", "bar manager", "mixologist", "mixologista", "chefe de bar",
+                                          "cocktail", "head mixologist", "bar supervisor", "senior bartender")):
+        partes.append(("Chefe de bar / mixologia", 10))
+    if lab:
+        partes.append(("Laboratório / desenvolvimento de bebidas", 15))
+    if RE_LUXO.search(t):
+        partes.append(("Hotel ou bar de topo", 10))
+        etiquetas.append(["Topo de gama", "ok"])
+    if RE_BENEFICIOS.search(t):
+        partes.append(("Gorjetas, alojamento ou refeições incluídos", 5))
+    if RE_SALARIO_BAR.search(t):
+        partes.append(("Indica salário", 5))
+    if F.relocalizacao(desc) == "sim":
+        partes.append(("Ajuda à relocalização", 5))
+        etiquetas.append(["Ajuda à relocalização", "ok"])
+    f["horario"] = horario(titulo + " " + desc[:1500])
+    total = max(0, min(100, sum(p for _, p in partes)))
+    if motivos:
+        if total > 25:
+            partes.append(("Fora dos teus filtros: limite de 25", 25 - total))
+        total = min(total, 25)
+    f["motivos_descartada"] = motivos
+    f["etiquetas"] = etiquetas
+    f["encaixe"] = [[a, p] for a, p in partes if p]
+    v["flags"], v["pontuacao"], v["pais"] = f, total, pais if pais else "?"
+    v["nivel"] = "descartada" if motivos else "boa"
+    return v

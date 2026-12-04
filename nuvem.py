@@ -519,6 +519,8 @@ def correr_bar(conhecidas, hoje):
             log(f"Bar: {len(itens)} vagas reavaliadas com a distância ao metro")
     vagas, erros = B.pesquisar(config, log, PARAR)
     ERROS.extend(erros)
+    vagas += B.pesquisar_internacional(log, PARAR)
+    intl_primeira = not config("bar_intl_inicializado")
     tocar, novas = set(), {}
     for v in vagas:
         vid = S.id_vaga(v)
@@ -528,15 +530,21 @@ def correr_bar(conhecidas, hoje):
         if vid in novas:
             continue
         pais, eu = F.detetar_pais(v.get("local") or "")
-        if pais not in ("PT", "?"):
-            continue  # vagas de bar fora de Portugal (alguns sites ignoram o filtro de cidade)
-        B.classificar(v, geo, lista)
+        intl = v.pop("_intl", False) or pais not in ("PT", "?")
+        if intl:
+            if not B.titulo_intl(v["titulo"], v.get("descricao", "")):
+                continue
+            B.classificar_internacional(v)  # internacional, cruzeiros e laboratório de bebidas
+        else:
+            B.classificar(v, geo, lista)
+            v["pais"] = "PT"
         novas[vid] = {"id": vid, "fonte": v["fonte"], "empresa": v["empresa"], "titulo": v["titulo"],
-                      "local": (v["local"] or "")[:300], "pais": "PT", "url": v["url"], "publicado": v.get("publicado") or "",
+                      "local": (v["local"] or "")[:300], "pais": v.get("pais") or "PT", "url": v["url"],
+                      "publicado": v.get("publicado") or "",
                       "descricao": (v.get("descricao") or "")[:20000], "extra": v.get("extra", {}), "flags": v["flags"],
                       "pontuacao": v["pontuacao"], "nivel": v["nivel"], "aberta": bool(v.get("aberta", 1)),
                       "motivo_fechada": v.get("motivo_fechada", ""), "categoria": "bar",
-                      "avisada": primeira or v["nivel"] == "descartada"}
+                      "avisada": primeira or v["nivel"] == "descartada" or (intl and intl_primeira)}
     geo.gravar()
     lst = list(novas.values())
     for i in range(0, len(lst), 40):
@@ -546,6 +554,8 @@ def correr_bar(conhecidas, hoje):
     log(f"Bar: {len(lst)} novas ({sum(1 for x in lst if x['nivel'] == 'perfeita')} perto do metro) · vistas de novo: {len(tocar)}")
     if primeira:
         config("bar_inicializado", hoje)
+    if intl_primeira and any(x["nivel"] != "descartada" and (x["flags"] or {}).get("zona") for x in lst):
+        config("bar_intl_inicializado", hoje)
     if topico and not config("bar_boas_vindas"):
         total = len(tocar) + len(lst)
         if ntfy("🍸 CaçaVagas Bar ligado", f"Já tenho {total} vagas de bar na zona do Porto. A partir de agora recebes aqui "
@@ -567,6 +577,21 @@ def correr_bar(conhecidas, hoje):
             ok &= ntfy(f"🍸 E mais {len(por) - 8} vagas de bar", "Abre a página do bar.", pagina_bar + "#novas", 4, None, topico, pagina_bar)
         if por and ok:
             rpc("robo_marcar_avisadas", ids=[v["id"] for v in por], tipo="imediato")
+        # resumo diário das vagas de bar internacionais, de cruzeiros e de laboratório de bebidas
+        if datetime.now(ZoneInfo("Europe/Lisbon")).hour >= 8 and config("ultimo_resumo_bar") != hoje:
+            boas = [v for v in (rpc("robo_por_avisar", tipo="resumo", categoria="bar") or []) if v.get("nivel") == "boa"]
+            if boas:
+                zonas = {"cruzeiro": "🚢", "lab": "🧪", "internacional": "🌍"}
+                top = sorted(boas, key=lambda v: -v.get("pontuacao", 0))[:6]
+                msg = "\n".join(f"{zonas.get((v.get('flags') or {}).get('zona'), '🍸')} {v['titulo']}"
+                                 + (f" — {v['empresa']}" if v.get("empresa") else "")
+                                 + (f" ({v['local'][:40]})" if v.get("local") else "") for v in top)
+                if len(boas) > 6:
+                    msg += f"\n… e mais {len(boas) - 6}"
+                if ntfy(f"🍸 Resumo: {len(boas)} vagas de bar fora do Porto", msg, pagina_bar + "#novas", 3,
+                        ["cocktail"], topico, pagina_bar):
+                    rpc("robo_marcar_avisadas", ids=[v["id"] for v in boas], tipo="resumo")
+            config("ultimo_resumo_bar", hoje)
 
 
 # ===================================================================== principal
