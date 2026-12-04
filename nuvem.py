@@ -499,6 +499,17 @@ def correr_bar(conhecidas, hoje):
     topico = config("ntfy_topico_bar")
     pagina_bar = (PAGINA.rstrip("/") + "/bar.html") if PAGINA else None
     primeira = not config("bar_inicializado")
+    if config("bar_intl_versao") != "2":  # regras do bar internacional mudaram: limpa para voltar a classificar
+        velhas = [k for k, r in conhecidas.items() if r.get("categoria") == "bar"
+                  and r.get("estado") not in ("guardada", "candidatei")
+                  and ("zona" in (r.get("flags") or {}) or (r.get("flags") or {}).get("motivos_descartada")
+                       and r.get("pais") != "PT")]
+        if velhas:
+            rpc("robo_apagar", ids=velhas)
+            for k in velhas:
+                conhecidas.pop(k, None)
+        config("bar_intl_versao", "2")
+        log(f"Bar: {len(velhas)} vagas internacionais limpas para reclassificar")
     lista = B.estacoes(config, log)
     geo = B.Geo(config, log)
     if lista:  # vagas de bar já guardadas antes de haver lista de estações: reavaliar
