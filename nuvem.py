@@ -519,8 +519,16 @@ def correr_bar(conhecidas, hoje):
             log(f"Bar: {len(itens)} vagas reavaliadas com a distância ao metro")
     vagas, erros = B.pesquisar(config, log, PARAR)
     ERROS.extend(erros)
-    vagas += B.pesquisar_internacional(log, PARAR)
+    intl_v = B.pesquisar_internacional(log, PARAR)
+    vagas += intl_v
     intl_primeira = not config("bar_intl_inicializado")
+    try:
+        from collections import Counter
+        config("diag_bar", json.dumps({"quando": datetime.now(LISBOA).strftime("%d/%m %H:%M"),
+                                       "por_fonte": Counter(x.get("fonte") for x in vagas),
+                                       "internacional_linkedin": len(intl_v), "erros": erros}, ensure_ascii=False)[:2000])
+    except Exception:  # noqa
+        pass
     tocar, novas = set(), {}
     for v in vagas:
         vid = S.id_vaga(v)
