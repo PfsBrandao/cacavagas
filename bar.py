@@ -395,11 +395,12 @@ TITULOS_LAB = ["beverage", "drinks", "drink", "flavour", "flavor", "flavourist",
 RE_LAB = re.compile(r"(\br&d\b|research (and|&) development|innovation|inovacao|innovacion|\bdevelop(ment|er)\b|"
                     r"\blab(oratory|oratorio)?\b|liquid development|flavou?rist|flavou?r (chemist|scientist|development)|"
                     r"desenvolvimento de (bebidas|produto)|i&d|bar lab|beverage technolog|food technolog)")
-RE_CRUZEIRO = re.compile(r"(cruise|cruzeiro|crucero|crociera|kreuzfahrt|on ?board|at sea|ship|navio|vessel|"
-                         r"royal caribbean|msc cruises|carnival|celebrity cruises|viking|norwegian cruise|princess cruises|"
-                         r"costa crociere|aida cruises|tui cruises|virgin voyages|silversea|regent seven seas|oceania cruises|"
-                         r"holland america|seabourn|ponant|explora journeys|disney cruise|cunard|windstar|star clippers|"
-                         r"hurtigruten|havila|azamara|scenic|uniworld|amawaterways|riverside)")
+RE_CRUZEIRO = re.compile(r"(\bcruises?\b|\bcruise (ship|line)|cruzeiros?\b|cruceros?\b|crocier|kreuzfahrt|\bat sea\b|"
+                         r"\bships?\b|\bnavios?\b|\bvessels?\b|onboard (a |our )?(ship|vessel)|"
+                         r"royal caribbean|msc cruises|carnival cruise|celebrity cruises|viking (ocean|river|cruises)|"
+                         r"norwegian cruise|princess cruise|costa crociere|aida cruises|tui cruises|virgin voyages|silversea|"
+                         r"regent seven seas|oceania cruises|holland america|seabourn|\bponant\b|explora journeys|"
+                         r"disney cruise|\bcunard\b|windstar|star clippers|hurtigruten|havila|azamara|uniworld|amawaterways)")
 RE_LUXO = re.compile(r"(5[- ]?star|five[- ]star|5\s?estrelas|cinco estrelas|luxury|luxo|lujo|michelin|world'?s 50 best|"
                      r"50 best bars|top 50|forbes|relais|leading hotels|aman\b|four seasons|mandarin oriental|ritz|"
                      r"rosewood|belmond|six senses|peninsula|bulgari|cheval blanc|oetker|raffles|fairmont|"
@@ -443,9 +444,10 @@ def pesquisar_internacional(log, parar):
 def classificar_internacional(v):
     titulo, desc = v.get("titulo", ""), v.get("descricao") or ""
     t = F.norm(titulo + "\n" + desc + "\n" + (v.get("empresa") or ""))
-    pais, europa = F.detetar_pais(v.get("local") or "", v.get("pais") if v.get("pais") not in (None, "?") else None)
+    loc = (v.get("local") or "").strip()
+    pais, europa = F.detetar_pais(loc, loc if re.fullmatch(r"[A-Z]{2}", loc) else None)
     cruzeiro = bool(RE_CRUZEIRO.search(F.norm(titulo + " " + (v.get("empresa") or "") + " " + desc[:1500])))
-    lab = bool(RE_LAB.search(F.norm(titulo))) or (bool(RE_LAB.search(t)) and
+    lab = bool(RE_LAB.search(F.norm(titulo))) or bool(re.search(r"flavou?r|aroma|beverage tech", F.norm(titulo))) or (bool(RE_LAB.search(t)) and
                                                   any(x in F.norm(titulo) for x in ("development", "innovation",
                                                                                     "flavour", "flavor", "r&d", "lab")))
     zona = "cruzeiro" if cruzeiro else ("lab" if lab else "internacional")

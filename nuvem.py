@@ -538,7 +538,8 @@ def correr_bar(conhecidas, hoje):
         if vid in novas:
             continue
         pais, eu = F.detetar_pais(v.get("local") or "")
-        intl = v.pop("_intl", False) or pais not in ("PT", "?")
+        # o Hosco devolve vagas de toda a Europa: só as de Portugal vão para as regras do Porto
+        intl = v.pop("_intl", False) or pais not in ("PT", "?") or (pais == "?" and v.get("fonte") == "Hosco")
         if intl:
             if not B.titulo_intl(v["titulo"], v.get("descricao", "")):
                 continue
