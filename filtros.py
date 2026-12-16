@@ -749,6 +749,33 @@ def sintese(titulo, desc):
     return len(set(m.group(0) for m in RE_SINTESE.finditer(norm(desc)))) >= 1
 
 
+# títulos ambíguos ("QC Analyst", "Analytical Scientist") também aparecem em tech, finança e dados:
+# nesses casos o anúncio tem de falar de laboratório/química
+RE_LAB_TEXTO = re.compile(r"(laborat|chemi|chemis|quimic|hplc|uplc|\bgc\b|gc-ms|lc-ms|chromatogra|cromatogra|spectro|"
+                          r"espectro|titrat|titula|\bsamples?\b|amostras?|muestras?|analytical method|metodos? analitic|"
+                          r"\bgmp\b|\bglp\b|\blims\b|pharma|farmac|reagent|reagente|wet chemistry|ftir|nmr|"
+                          r"dissolution|stability|estabilidade|raw materials?|materias? primas?|iso 17025)")
+RE_TECH_TEXTO = re.compile(r"(software|\bsql\b|python|selenium|test cases?|test automation|\bapi\b|front-?end|"
+                           r"back-?end|\bkyc\b|\baml\b|anti-money|financial crime|fraud|compliance analyst|"
+                           r"call cent|customer (service|support)|dashboards?|power bi|tableau|data pipeline|"
+                           r"user stories|agile|scrum|jira)")
+RE_TITULO_AMBIGUO = re.compile(r"^(senior |junior |sr\.? |jr\.? )?(qc|qa|quality( control| assurance)?|analytical"
+                               r"( r&d| development)?|r&d)( analyst| scientist| specialist| associate)?\b")
+
+
+def nao_laboratorio(titulo, desc):
+    """vaga com título ambíguo cujo anúncio é de tech/finança e não de laboratório"""
+    if not desc or len(desc) < 300:
+        return False
+    if re.search(r"(chemi|quimic|hplc|laborat|\blab\b|chromat|cromat|spectr|espectr|formulat|stability|qc chem)",
+                 norm(titulo)):
+        return False  # o próprio título já é de laboratório
+    t = norm(desc)
+    if len(RE_LAB_TEXTO.findall(t)) >= 2:
+        return False
+    return bool(RE_TECH_TEXTO.search(t)) or len(RE_LAB_TEXTO.findall(t)) == 0
+
+
 def classificar(vaga, perfil):
     """
     acrescenta flags (relocalização, visto, gmp, anos, competências) e define vaga['nivel']:
@@ -803,6 +830,9 @@ def classificar(vaga, perfil):
         motivos.append("sem relocalização")
     if pais == "GB" and f["visto"] == "nao":
         motivos.append("Reino Unido sem patrocínio de visto")
+    f["tech"] = nao_laboratorio(vaga.get("titulo", ""), desc)
+    if f["tech"]:
+        motivos.append("não é de laboratório (tech/finança/dados)")
     f["clinico"] = clinico(vaga.get("titulo", "") + " " + desc[:4000])
     if f["clinico"]:
         motivos.append("análises clínicas / saúde")
