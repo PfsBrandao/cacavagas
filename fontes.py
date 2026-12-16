@@ -793,7 +793,9 @@ def linkedin_buscar(cfg, perfil, log, parar):
                 return []
             extra_p = (perfil.get("linkedin_params_por_local") or {}).get(loc, {})
             r = GET(LI_LISTA, params=dict({"keywords": termo, "location": loc, "f_TPR": f"r{dias * 86400}",
-                                           "start": start}, **extra_p), tentativas=2)
+                                           "start": start},
+                                          **({"sortBy": "DD"} if perfil.get("linkedin_por_data") else {}),
+                                          **extra_p), tentativas=2)
             time.sleep(3)
             if r.status_code == 429:
                 bloqueios += 1

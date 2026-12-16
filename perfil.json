@@ -300,7 +300,7 @@
     "Switzerland",
     "Norway"
   ],
-  "linkedin_paginas": 1,
+  "linkedin_paginas": 2,
   "linkedin_detalhes": 80,
   "paises": [
     "PT",
@@ -420,5 +420,7 @@
     "QC analyst"
   ],
   "max_por_termo_workday": 20,
-  "aceitar_industria": false
+  "aceitar_industria": false,
+  "linkedin_dias": 1,
+  "linkedin_por_data": true
 }
