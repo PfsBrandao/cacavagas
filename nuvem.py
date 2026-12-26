@@ -108,6 +108,9 @@ def pesquisar(perfil, empresas):
         log(f"Em pausa (falharam 3 vezes seguidas): {', '.join(pausadas)}")
     emps = [e for e in empresas if e.get("ativo", True) and e["tipo"] in S.BUSCAR_EMPRESA and not em_pausa(e["nome"])]
     portais = ["linkedin", "jobrxiv", "eures"] + (["jooble"] if perfil.get("jooble_chave") else [])
+    if DIA_DE_CONTAGEM["sim"]:
+        portais.remove("linkedin")  # nesta ronda o LinkedIn fica para a contagem de candidatos (o limite de pedidos é curto)
+        log("LinkedIn: esta ronda é para contar candidatos")
 
     def emp_tarefa(emp):
         fn = S.BUSCAR_EMPRESA[emp["tipo"]]
@@ -497,6 +500,9 @@ def email_resumo(fechadas):
 
 
 # ===================================================================== bar no Porto
+DIA_DE_CONTAGEM = {"sim": False}
+
+
 def contar_candidatos(conhecidas, hoje):
     """uma vez por dia: nas vagas do LinkedIn que te servem, publicadas há 1–14 dias, vê quantos candidatos têm"""
     if config("ultima_contagem") == hoje:
@@ -513,7 +519,7 @@ def contar_candidatos(conhecidas, hoje):
             alvo.append((sum(p for _, p in fl.get("encaixe") or [] if isinstance(p, (int, float))), k, r))
     alvo.sort(key=lambda x: -x[0])
     itens, fechar = [], []
-    for _, k, r in alvo[:25 if config("diag_cand_ok") else 3]:
+    for _, k, r in alvo[:25]:
         if PARAR.is_set():
             break
         try:
@@ -705,6 +711,12 @@ def main():
                              lambda: (log("Limite de tempo: a terminar com o que já foi encontrado."), PARAR.set()))
     limite.daemon = True
     limite.start()
+    DIA_DE_CONTAGEM["sim"] = config("ultima_contagem") != hoje and agora.hour >= 6
+    if DIA_DE_CONTAGEM["sim"]:
+        try:
+            contar_candidatos(conhecidas, hoje)
+        except Exception as e:  # noqa
+            log(f"Erro na contagem de candidatos: {e}")
     vagas, corrigidas = pesquisar(perfil, empresas)
     limite.cancel()
     if corrigidas:
@@ -750,10 +762,6 @@ def main():
             email_resumo(fechadas)
             config("ultimo_resumo", hoje)
 
-    try:
-        contar_candidatos(conhecidas, hoje)
-    except Exception as e:  # noqa
-        log(f"Erro na contagem de candidatos: {e}")
     try:
         correr_bar(conhecidas, hoje)
     except Exception as e:  # noqa
