@@ -513,7 +513,7 @@ def contar_candidatos(conhecidas, hoje):
             alvo.append((sum(p for _, p in fl.get("encaixe") or [] if isinstance(p, (int, float))), k, r))
     alvo.sort(key=lambda x: -x[0])
     itens, fechar = [], []
-    for _, k, r in alvo[:25]:
+    for _, k, r in alvo[:25 if config("diag_cand_ok") else 3]:
         if PARAR.is_set():
             break
         try:
@@ -543,7 +543,12 @@ def contar_candidatos(conhecidas, hoje):
         rpc("robo_fechar", itens=fechar)
     log(f"Candidatos: {len(itens)} vagas contadas, {sum(1 for i in itens if i['flags']['candidatos']['menos25'])} "
         f"com menos de 25 · {len(fechar)} fechadas")
-    config("ultima_contagem", hoje)
+    config("diag_cand", json.dumps({"quando": hoje, "alvos": len(alvo), "contadas": len(itens), "fechadas": len(fechar),
+                                    "amostra": S.LI_DIAG.get("amostra", "")[:600]}, ensure_ascii=False))
+    if itens or not alvo:
+        config("ultima_contagem", hoje)
+    if itens:
+        config("diag_cand_ok", hoje)
 
 
 def correr_bar(conhecidas, hoje):

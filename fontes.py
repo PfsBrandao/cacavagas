@@ -869,6 +869,9 @@ def _li_candidatos(soup):
     return {"txt": txt[:80], "n": valor, "menos25": menos, "quando": time.strftime("%Y-%m-%d")}
 
 
+LI_DIAG = {}
+
+
 def linkedin_candidatos(jid):
     """(aberta, candidatos) de uma vaga do LinkedIn; levanta ErroFonte se o LinkedIn limitar"""
     r = GET(LI_DETALHE.format(jid), tentativas=1)
@@ -879,8 +882,13 @@ def linkedin_candidatos(jid):
     if r.status_code != 200:
         return None, None
     soup = BeautifulSoup(r.text, "html.parser")
+    c = _li_candidatos(soup)
+    if not c and "amostra" not in LI_DIAG:
+        t = r.text
+        i = max(t.lower().find("applicant"), t.lower().find("candidat"))
+        LI_DIAG["amostra"] = t[max(0, i - 300):i + 200] if i >= 0 else "sem 'applicant' · " + re.sub(r"\s+", " ", soup.get_text(" "))[:300]
     fechada = soup.select_one(".closed-job") or re.search(r"no longer accepting applications", soup.get_text(" "), re.I)
-    return (False if fechada else True), _li_candidatos(soup)
+    return (False if fechada else True), c
 
 
 def _li_detalhe(v):
