@@ -185,6 +185,8 @@ def processar(vagas, conhecidas, perfil, primeira_vez):
                                    F.norm(v.get("empresa", ""))):
             setor = "Investigação / Academia"
         v["flags"]["setor"] = setor or ""
+        if (v.get("extra") or {}).get("li_cand"):
+            v["flags"]["candidatos"] = v["extra"]["li_cand"]
         extra = v.pop("flags_extra", None) or {}
         if extra.get("prazo"):
             v["flags"]["prazo"] = extra["prazo"]
@@ -274,7 +276,7 @@ def reclassificar_se_preciso(perfil):
             v = {"titulo": r["titulo"] or "", "descricao": r.get("descricao") or "", "pais": r.get("pais"),
                  "publicado": r.get("publicado") or "", "aberta": 1}
             F.classificar(v, perfil)
-            for k in ("prazo", "setor"):
+            for k in ("prazo", "setor", "candidatos"):
                 if antigo.get(k) and not v["flags"].get(k):
                     v["flags"][k] = antigo[k]
             itens.append({"id": r["id"], "flags": v["flags"], "pontuacao": v["pontuacao"], "nivel": v["nivel"]})
@@ -495,6 +497,55 @@ def email_resumo(fechadas):
 
 
 # ===================================================================== bar no Porto
+def contar_candidatos(conhecidas, hoje):
+    """uma vez por dia: nas vagas do LinkedIn que te servem, publicadas há 1–14 dias, vê quantos candidatos têm"""
+    if config("ultima_contagem") == hoje:
+        return
+    lim_novo = (date.today() - timedelta(days=1)).isoformat()
+    lim_velho = (date.today() - timedelta(days=14)).isoformat()
+    alvo = []
+    for k, r in conhecidas.items():
+        ex, fl = r.get("extra") or {}, r.get("flags") or {}
+        pub = (r.get("publicado") or "")[:10] or str(r.get("primeiro_visto") or "")[:10]
+        if (r.get("categoria") == "quimica" and ex.get("tipo") == "linkedin" and ex.get("id") and r.get("aberta")
+                and r.get("nivel") in ("perfeita", "boa") and r.get("estado") not in ("escondida", "candidatei")
+                and pub and lim_velho <= pub <= lim_novo):
+            alvo.append((sum(p for _, p in fl.get("encaixe") or [] if isinstance(p, (int, float))), k, r))
+    alvo.sort(key=lambda x: -x[0])
+    itens, fechar = [], []
+    for _, k, r in alvo[:25]:
+        if PARAR.is_set():
+            break
+        try:
+            aberta, c = S.linkedin_candidatos(r["extra"]["id"])
+        except S.ErroFonte:
+            log("   LinkedIn a limitar a contagem de candidatos; continua amanhã")
+            break
+        time.sleep(3)
+        if aberta is False:
+            fechar.append({"id": k, "motivo": "o LinkedIn diz que já não aceita candidaturas"})
+        elif c:
+            itens.append({"id": k, "flags": {"candidatos": c}})
+    # um aviso por dia com as que passaram a ter pouca concorrência (cada vaga só é anunciada uma vez)
+    novas_pouca = [(i, conhecidas[i["id"]]) for i in itens if i["flags"]["candidatos"]["menos25"]
+                   and not (conhecidas[i["id"]].get("flags") or {}).get("pouca_avisada")]
+    if novas_pouca:
+        msg = "\n".join(f"• {r['titulo']} — {r.get('empresa') or ''} ({(r.get('local') or '')[:40]})"
+                         for _, r in novas_pouca[:8])
+        if len(novas_pouca) > 8:
+            msg += f"\n… e mais {len(novas_pouca) - 8}"
+        if ntfy(f"🔥 {len(novas_pouca)} vagas com menos de 25 candidatos", msg, (PAGINA or "") + "#pouca", 3, ["fire"]):
+            for i, _ in novas_pouca:
+                i["flags"]["pouca_avisada"] = hoje
+    if itens:
+        rpc("robo_juntar_flags", itens=itens)
+    if fechar:
+        rpc("robo_fechar", itens=fechar)
+    log(f"Candidatos: {len(itens)} vagas contadas, {sum(1 for i in itens if i['flags']['candidatos']['menos25'])} "
+        f"com menos de 25 · {len(fechar)} fechadas")
+    config("ultima_contagem", hoje)
+
+
 def correr_bar(conhecidas, hoje):
     topico = config("ntfy_topico_bar")
     pagina_bar = (PAGINA.rstrip("/") + "/bar.html") if PAGINA else None
@@ -694,6 +745,10 @@ def main():
             email_resumo(fechadas)
             config("ultimo_resumo", hoje)
 
+    try:
+        contar_candidatos(conhecidas, hoje)
+    except Exception as e:  # noqa
+        log(f"Erro na contagem de candidatos: {e}")
     try:
         correr_bar(conhecidas, hoje)
     except Exception as e:  # noqa

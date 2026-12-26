@@ -357,6 +357,10 @@ html:not([data-categoria=dev]) .so-dev{display:none!important}
       <input class="campo" id="fTextoTel" type="search" placeholder="Procurar cargo, empresa, cidade">
       <button class="btn" onclick="folha(true)"><svg><use href="#i-filtro"/></svg>Filtros</button>
     </div>
+    <div class="horario so-quimica nao-dev" id="segPouca" role="group" aria-label="Concorrência" style="grid-template-columns:1fr 1.6fr">
+      <button data-p="" aria-pressed="true">Todas as vagas</button>
+      <button data-p="1" aria-pressed="false">Pouca concorrência <small id="cPouca"></small></button>
+    </div>
     <div class="horario so-bar" id="segZona" role="group" aria-label="Onde" style="margin-bottom:8px">
       <button data-z="porto" aria-pressed="true">Porto <small id="zPorto"></small></button>
       <button data-z="internacional" aria-pressed="false">Internacional <small id="zIntl"></small></button>
@@ -420,7 +424,7 @@ const PAISES={PT:'Portugal',ES:'Espanha',IE:'Irlanda',GB:'Reino Unido',FR:'Fran�
 const LING={de:'alemão',fr:'francês',nl:'neerlandês',it:'italiano',da:'dinamarquês',sv:'sueco',no:'norueguês',fi:'finlandês',pl:'polaco',cs:'checo',hu:'húngaro',el:'grego',ro:'romeno',sk:'eslovaco',sl:'esloveno',hr:'croata',bg:'búlgaro',lt:'lituano',lv:'letão',et:'estónio',ca:'catalão',eu:'basco'};
 const CATEGORIA=document.documentElement.dataset.categoria||'quimica';
 const CHAVE_LOCAL=CATEGORIA==='dev'?'cv_chave_dev':'cv_chave';
-let HORARIO='',RECENTES=false,ZONA='porto';
+let HORARIO='',RECENTES=false,ZONA='porto',POUCA=false;
 let CONT=[],CHAVE='',VAGAS=[],HOJE='',NIVEL='boa',DIA=null,LIMITE=200,PAISSEL=new Set(Object.keys(PAISES));
 const $=id=>document.getElementById(id);
 const esc=s=>(s??'').toString().replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -439,6 +443,7 @@ async function rpc(fn,args={}){
 /* ---------- entrada: a chave pode vir no link (…#k=CHAVE) */
 function iniciar(){
   const m=location.hash.match(/k=([^&]+)/);
+  if(/pouca/.test(location.hash)&&CATEGORIA==='quimica'){POUCA=true;setTimeout(()=>document.querySelectorAll('#segPouca button').forEach(x=>x.setAttribute('aria-pressed',!!x.dataset.p)),0);if(!m)history.replaceState(null,'',location.pathname)}
   if(/novas/.test(location.hash)){RECENTES=true;if(!m)history.replaceState(null,'',location.pathname)}
   if(m){CHAVE=decodeURIComponent(m[1]);guardarLocal(CHAVE_LOCAL,CHAVE);history.replaceState(null,'',location.pathname)}
   else CHAVE=lerLocal(CHAVE_LOCAL)||'';
@@ -490,6 +495,7 @@ function passaBase(v,ignorarData,nivel=NIVEL){
   if($('fSetor').value&&((v.flags||{}).setor||'Outros')!==$('fSetor').value)return false;
   if($('fReloc').checked&&(v.flags||{}).relocalizacao!=='sim')return false;
   if($('fNovas').checked&&v.estado!=='nova')return false;
+  if(POUCA&&CATEGORIA==='quimica'&&!poucaConcorrencia(v))return false;
   if(CATEGORIA==='bar'&&ZONA&&((v.flags||{}).zona||'porto')!==ZONA)return false;
   if(CATEGORIA==='bar'&&HORARIO){const x=(v.flags||{}).horario;
     if(HORARIO==='part'&&!(x==='part-time'||x==='ambos'||x==='part-time / extras'))return false;
@@ -506,6 +512,8 @@ function passaBase(v,ignorarData,nivel=NIVEL){
 function detetada(iso){if(!iso)return'';const d=new Date(iso);if(isNaN(d))return'';
   const p=new Intl.DateTimeFormat('pt-PT',{timeZone:'Europe/Lisbon',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(d),g=t=>(p.find(x=>x.type===t)||{}).value;
   return `a ${g('day')}/${g('month')} às ${g('hour')}:${g('minute')}`}
+function poucaConcorrencia(v){const c=(v.flags||{}).candidatos;if(!c||!c.menos25||v.nivel==='descartada')return false;
+  const p=v.publicado||(v.primeiro_visto||'').slice(0,10);return !p||dias(p)>=1}
 function recente(v){return !!v.primeiro_visto&&(Date.now()-Date.parse(v.primeiro_visto))<26*3600e3}
 function juntar(lista){
   const mapa=new Map();
@@ -552,6 +560,8 @@ function escolherDia(d){RECENTES=false;if(d!==null&&!CONT[d]){const viz=[d-1,d+1
 /* ---------- cartão de vaga */
 function cartao(v,modo){
   const f=v.flags||{},n=dias(v.publicado),pais=PAISES[v.pais]||'',m=[];
+  if(f.candidatos){const c=f.candidatos,q=c.quando?' · visto a '+dmy(c.quando):'';
+    m.push(c.menos25?`<span class="m ok">Menos de 25 candidatos${q}</span>`:`<span class="m">${esc(c.n?c.n+' candidatos':c.txt)}${q}</span>`)}
   if(recente(v))m.push('<span class="m uv">Entrou hoje</span>');
   if(v.nivel==='perfeita'&&CATEGORIA!=='bar')m.push('<span class="m uv">Perfeita para ti</span>');
   if(v.nivel==='phd')m.push('<span class="m">Pede PhD</span>');
@@ -606,6 +616,8 @@ function cartao(v,modo){
     <div class="anuncio"></div>
   </article>`}
 
+document.querySelectorAll('#segPouca button').forEach(b=>b.onclick=()=>{POUCA=!!b.dataset.p;
+  document.querySelectorAll('#segPouca button').forEach(x=>x.setAttribute('aria-pressed',x===b));LIMITE=200;render()});
 document.querySelectorAll('#segZona button').forEach(b=>b.onclick=()=>{ZONA=b.dataset.z;
   document.querySelectorAll('#segZona button').forEach(x=>x.setAttribute('aria-pressed',x===b));LIMITE=200;render()});
 document.querySelectorAll('#segHorario button').forEach(b=>b.onclick=()=>{HORARIO=b.dataset.h;
@@ -618,6 +630,7 @@ function render(){
     $('zPorto').textContent=cz('porto');$('zIntl').textContent=cz('internacional');$('zCruz').textContent=cz('cruzeiro');$('zLab').textContent=cz('lab');ZONA=gz}
   const r=filtrar(),o=$('fOrdem').value;
   const contar=n=>juntar(VAGAS.filter(v=>passaBase(v,false,n))).length;
+  if(CATEGORIA==='quimica'){const g=POUCA;POUCA=true;$('cPouca').textContent=juntar(VAGAS.filter(v=>passaBase(v,false))).length||'';POUCA=g}
   $('cPerf').textContent=contar('perfeita');$('cBoa').textContent=contar('boa');$('cTodas').textContent=contar('todas');
   $('nVagas').textContent=r.length||'';$('nFolha').textContent=r.length;
   $('titLista').textContent=RECENTES?`${r.length} ${r.length===1?'entrou':'entraram'} nas últimas 24 horas`:DIA!==null?(DIA===0?'Publicadas hoje':DIA===1?'Publicadas ontem':`Publicadas há ${DIA} dias`):`${r.length} ${r.length===1?'vaga aberta':'vagas abertas'}`;

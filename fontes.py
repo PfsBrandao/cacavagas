@@ -847,6 +847,42 @@ def linkedin_buscar(cfg, perfil, log, parar):
     return vagas
 
 
+def _li_candidatos(soup):
+    """o que o LinkedIn diz sobre o número de candidatos (sem sessão iniciada só dá patamares)"""
+    el = soup.select_one(".num-applicants__caption, figcaption.num-applicants__caption, .num-applicants__figure")
+    txt = el.get_text(" ", strip=True) if el else ""
+    if not txt:
+        m = re.search(r"(be among the first \d+ applicants|over \d+ applicants|\d+ applicants?)", soup.get_text(" "), re.I)
+        txt = m.group(0) if m else ""
+    if not txt:
+        return None
+    n = F.norm(txt)
+    m = re.search(r"first (\d+)", n)
+    num = re.search(r"(\d+)\s*(applicant|candidat)", n)
+    if m:
+        menos, valor = int(m.group(1)) <= 25, None
+    elif "over" in n or "mais de" in n:
+        menos, valor = False, None
+    else:
+        valor = int(num.group(1)) if num else None
+        menos = valor is not None and valor < 25
+    return {"txt": txt[:80], "n": valor, "menos25": menos, "quando": time.strftime("%Y-%m-%d")}
+
+
+def linkedin_candidatos(jid):
+    """(aberta, candidatos) de uma vaga do LinkedIn; levanta ErroFonte se o LinkedIn limitar"""
+    r = GET(LI_DETALHE.format(jid), tentativas=1)
+    if r.status_code == 429:
+        raise ErroFonte("LinkedIn a limitar")
+    if r.status_code == 404:
+        return False, None
+    if r.status_code != 200:
+        return None, None
+    soup = BeautifulSoup(r.text, "html.parser")
+    fechada = soup.select_one(".closed-job") or re.search(r"no longer accepting applications", soup.get_text(" "), re.I)
+    return (False if fechada else True), _li_candidatos(soup)
+
+
 def _li_detalhe(v):
     try:
         r = GET(LI_DETALHE.format(v["extra"]["id"]), tentativas=2)
@@ -862,6 +898,9 @@ def _li_detalhe(v):
     d = soup.select_one(".show-more-less-html__markup, .description__text")
     if d:
         v["descricao"] = d.get_text("\n", strip=True)
+    c = _li_candidatos(soup)
+    if c:
+        v.setdefault("extra", {})["li_cand"] = c
     txt = soup.get_text(" ", strip=True)
     if soup.select_one(".closed-job") or re.search(r"no longer accepting applications", txt, re.I):
         v["aberta"] = 0
